@@ -259,7 +259,7 @@ body.lights-off #playerFrameWrap {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--line-default);
   color: var(--ivory);
-  font-size: 13px;
+  font-size: 16px;
   padding: 12px 14px;
   transition: all 0.24s var(--ease-spring);
 }
@@ -940,8 +940,8 @@ body.lights-off #playerFrameWrap {
 </div>
 
 <!-- ===================== AUTH MODAL (SIGN IN / REGISTER) ===================== -->
-<div id="authModal" class="modal-backdrop flex items-center justify-center p-4" onclick="if(event.target===this) closeAuthModal()" aria-modal="true" role="dialog">
-  <div class="modal-panel relative w-full max-w-md rounded-[30px] bg-[#060608]/98 border border-white/[0.12] shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] overflow-hidden p-6 sm:p-8">
+<div id="authModal" class="modal-backdrop flex items-start sm:items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeAuthModal()" aria-modal="true" role="dialog">
+  <div class="modal-panel relative w-full max-w-md my-auto rounded-[30px] bg-[#060608]/98 border border-white/[0.12] shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] overflow-y-auto no-scrollbar max-h-[94dvh] p-6 sm:p-8" onclick="event.stopPropagation()">
     <button onclick="closeAuthModal()" aria-label="Close"
       class="absolute top-5 ltr:right-5 rtl:left-5 w-9 h-9 rounded-full bg-white/[0.05] hover:bg-white/[0.12] text-ivory/75 hover:text-ivory flex items-center justify-center transition-colors">
       <i data-lucide="x" class="w-4 h-4"></i>
@@ -1028,8 +1028,8 @@ body.lights-off #playerFrameWrap {
 
 
 <!-- ===================== USERNAME CLAIM MODAL ===================== -->
-<div id="usernameModal" class="modal-backdrop flex items-center justify-center p-4" onclick="if(event.target===this) closeUsernameModal()" aria-modal="true" role="dialog">
-  <div class="modal-panel relative w-full max-w-md rounded-[30px] bg-[#060608]/98 border border-white/[0.12] shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] p-6 sm:p-8">
+<div id="usernameModal" class="modal-backdrop flex items-start sm:items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeUsernameModal()" aria-modal="true" role="dialog">
+  <div class="modal-panel relative w-full max-w-md my-auto rounded-[30px] bg-[#060608]/98 border border-white/[0.12] shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] overflow-y-auto no-scrollbar max-h-[94dvh] p-6 sm:p-8" onclick="event.stopPropagation()">
     <button onclick="closeUsernameModal()" aria-label="Close"
       class="absolute top-5 ltr:right-5 rtl:left-5 w-9 h-9 rounded-full bg-white/[0.05] hover:bg-white/[0.12] text-ivory/75 hover:text-ivory flex items-center justify-center transition-colors">
       <i data-lucide="x" class="w-4 h-4"></i>
@@ -2509,10 +2509,11 @@ function openAuthModal(mode = 'login') {
   setAuthMode(mode);
   document.getElementById('authError').classList.add('hidden');
   authModalEl.classList.add('open');
+  document.body.style.overflow = 'hidden';
   icons();
   setTimeout(() => document.getElementById(mode === 'signup' ? 'authName' : 'authEmail').focus(), 80);
 }
-function closeAuthModal() { authModalEl.classList.remove('open'); }
+function closeAuthModal() { authModalEl.classList.remove('open'); document.body.style.overflow = ''; }
 function setAuthMode(mode) {
   state.authMode = mode;
   const isSignup = mode === 'signup';
