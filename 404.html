@@ -2143,6 +2143,13 @@ async function saveProfileEdits() {
   const btn = document.getElementById('profSaveBtn');
   btn.disabled = true;
   try {
+    // Upload freshly chosen images to Supabase Storage; keep data URL as fallback.
+    if (photoURL && photoURL.startsWith('data:') && window.CinevexAuth.uploadMedia) {
+      try { photoURL = await window.CinevexAuth.uploadMedia(photoURL, 'avatar'); } catch {}
+    }
+    if (bannerURL && bannerURL.startsWith('data:') && window.CinevexAuth.uploadMedia) {
+      try { bannerURL = await window.CinevexAuth.uploadMedia(bannerURL, 'banner'); } catch {}
+    }
     const profile = await window.CinevexAuth.saveProfile({
       displayName: name || (state.user && state.user.name) || username,
       username, bio,
@@ -3806,6 +3813,25 @@ window.CinevexAuth = {
     if (typeof renderContinueWatching === 'function') renderContinueWatching();
     if (state.currentView === 'profile' && state.profileMode === 'own') navigateHome();
     showToast(isAr() ? 'تم تسجيل الخروج، قائمتك محفوظة في حسابك' : 'Signed out, your list is saved in your account');
+  },
+
+  // Upload an image/GIF (File, Blob, or data URL) to Supabase Storage.
+  // kind: 'avatar' | 'banner' | 'chat'. Returns the public URL.
+  async uploadMedia(fileOrDataUrl, kind = 'chat') {
+    if (!currentUser) throw new Error(t('prof_signin_first'));
+    const token = await currentUser.getIdToken();
+    let blob = fileOrDataUrl;
+    if (typeof fileOrDataUrl === 'string') {
+      blob = await (await fetch(fileOrDataUrl)).blob();
+    }
+    const res = await fetch("https://ztshgwpnswcbhmklctib.supabase.co/functions/v1/upload-media?kind=" + encodeURIComponent(kind), {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': blob.type || 'image/jpeg' },
+      body: blob
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) throw new Error(data.error || 'upload_failed');
+    return data.url;
   },
 
   queueWatchlistSync(key, item) {
