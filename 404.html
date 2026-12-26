@@ -4006,7 +4006,8 @@ function torboxHashFromStream(s) {
   if (s.infoHash) return s.infoHash;
   if (s.url) {
     const m = s.url.match(/\/(?:resolve\/)?torbox\/[^/]+\/([a-fA-F0-9]{40})/)
-      || s.url.match(/urn:btih:([a-fA-F0-9]{40})/);
+      || s.url.match(/urn:btih:([a-fA-F0-9]{40})/)
+      || s.url.match(/[/=]([a-fA-F0-9]{40})(?=[/?#]|$)/);
     if (m) return m[1];
   }
   return null;
@@ -4055,6 +4056,7 @@ async function playTorboxStream(i) {
   if (!s) return;
   const hash = torboxHashFromStream(s);
   if (!hash) {
+    showToast(torboxText('تشغيل مباشر (ما لقيت هاش للتحويل)', 'Direct playback (no hash for transcoding)'));
     if (s.url) playTorboxUrl(s.url);
     return;
   }
@@ -4085,14 +4087,19 @@ async function playTorboxStream(i) {
     // TorBox transcoding HLS: converts DTS/AC3/etc audio to browser-safe AAC
     try {
       const stream = await torboxApi('stream/createstream', {
-        query: { id: torrentId, file_id: file.id, type: 'torrent' }
+        query: { id: torrentId, file_id: file.id, type: 'torrent', chosen_audio_index: 0 }
       });
       if (stream && stream.hls_url) {
+        const audios = (stream.metadata && stream.metadata.audios) || [];
+        const codec = audios[0] ? audios[0].codec : '?';
+        showToast(torboxText('مشغّل TorBox المحوّل', 'TorBox transcoded player') +
+          ` · ${codec} · transcoding=${stream.is_transcoding}`);
         await playTorboxHls(stream.hls_url);
         return;
       }
       throw new Error('no hls');
-    } catch {
+    } catch (e) {
+      showToast(torboxText('فشل التحويل، تشغيل مباشر: ', 'Transcode failed, direct: ') + (e.message || e));
       const link = await torboxApi('torrents/requestdl', {
         query: { token: torboxSession.apiKey, torrent_id: torrentId, file_id: file.id }
       });
