@@ -3425,14 +3425,16 @@ async function loadHero() {
 
 const heroLogoCache = {};
 async function loadHeroLogo(s, type, token) {
-  const key = type + ':' + s.id;
+  const key = type + ':' + s.id + ':' + (isAr() ? 'ar' : 'en');
   try {
     let logoPath = heroLogoCache[key];
     if (logoPath === undefined) {
       const data = await tmdb(`/${type}/${s.id}/images`, { include_image_language: 'ar,en,null' });
       const logos = (data && data.logos) || [];
-      const pick = logos.find(l => l.iso_639_1 === 'en')
-        || logos.find(l => l.iso_639_1 === 'ar')
+      const first = isAr() ? 'ar' : 'en';
+      const second = isAr() ? 'en' : 'ar';
+      const pick = logos.find(l => l.iso_639_1 === first)
+        || logos.find(l => l.iso_639_1 === second)
         || logos[0];
       logoPath = pick ? pick.file_path : null;
       heroLogoCache[key] = logoPath;
