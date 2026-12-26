@@ -816,7 +816,7 @@ body.lights-off #playerFrameWrap {
 
 
     <div class="flex items-center gap-2">
-      <button onclick="toggleChatPanel()" title="Chat"
+      <button id="chatToggleBtn" onclick="toggleChatPanel()" title="Chat"
         class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-gold/20 border border-white/10 hover:border-gold/40 text-xs font-bold text-ivory hover:text-gold transition-all backdrop-blur-xl">
         <svg viewBox="0 0 24 24" class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
         <span class="hidden sm:inline" id="chatBtnLabel">Chat</span>
@@ -844,8 +844,12 @@ body.lights-off #playerFrameWrap {
 
 <!-- Group Chat Panel -->
 <style>
-@keyframes chatDrop { from { opacity:0; transform:translateY(-22px) scale(0.98); } to { opacity:1; transform:translateY(0) scale(1); } }
-#chatPanel.chat-open { animation: chatDrop 0.38s cubic-bezier(0.22,1,0.36,1); transform-origin: top center; }
+#chatPanel { transition: transform 0.5s cubic-bezier(0.34,1.45,0.4,1), opacity 0.32s ease, border-radius 0.5s cubic-bezier(0.34,1.45,0.4,1); will-change: transform, opacity; }
+#chatPanel > * { transition: opacity 0.28s ease 0.14s; }
+#chatPanel.chat-morph-closed { opacity:0; pointer-events:none; }
+#chatPanel.chat-morph-closed > * { opacity:0; transition-delay:0s; }
+#chatToggleBtn { transition: transform 0.35s cubic-bezier(0.34,1.6,0.4,1), background 0.25s ease, border-color 0.25s ease; }
+#chatToggleBtn.chat-btn-active { transform: scale(1.08); background: var(--gold-glow); border-color: var(--gold); }
 input[type="color"].cinevex-color { -webkit-appearance:none; appearance:none; width:52px; height:52px; border-radius:16px; border:2px solid rgba(255,255,255,0.18); background:none; cursor:pointer; padding:0; }
 input[type="color"].cinevex-color::-webkit-color-swatch-wrapper { padding:3px; }
 input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-radius:12px; }
@@ -3770,10 +3774,35 @@ function chatText(ar, en) { return isAr() ? ar : en; }
 function toggleChatPanel(force) {
   const panel = document.getElementById('chatPanel');
   const show = force !== undefined ? force : panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !show);
-  panel.classList.toggle('flex', show);
-  panel.classList.remove('chat-open');
-  if (show) { void panel.offsetWidth; panel.classList.add('chat-open'); }
+  if (show) { panel.classList.remove('hidden'); panel.classList.add('flex'); }
+  const btn = document.getElementById('chatToggleBtn');
+  if (btn) {
+    const r = btn.getBoundingClientRect();
+    const pw = Math.min(380, window.innerWidth * 0.94);
+    panel.style.width = pw + 'px';
+    panel.style.top = (r.bottom + 10) + 'px';
+    const left = Math.max(10, Math.min(r.right - pw, window.innerWidth - pw - 10));
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+    panel.style.insetInlineEnd = 'auto';
+    const ox = (r.left + r.width / 2) - left;
+    panel.style.transformOrigin = ox + 'px -6px';
+    if (show) {
+      panel.classList.add('chat-morph-closed');
+      panel.style.transform = `scale(${Math.max(0.16, r.width / pw)}, 0.06)`;
+      panel.style.borderRadius = '999px';
+      void panel.offsetWidth;
+      panel.classList.remove('chat-morph-closed');
+      panel.style.transform = 'scale(1, 1)';
+      panel.style.borderRadius = '26px';
+    } else {
+      panel.classList.add('chat-morph-closed');
+      panel.style.transform = `scale(${Math.max(0.16, r.width / pw)}, 0.06)`;
+      panel.style.borderRadius = '999px';
+      setTimeout(() => { if (panel.classList.contains('chat-morph-closed')) panel.classList.add('hidden'); }, 420);
+    }
+    btn.classList.toggle('chat-btn-active', show);
+  }
   document.getElementById('chatBtnLabel').textContent = chatText('محادثة', 'Chat');
   document.getElementById('chatPanelTitle').textContent = chatText('محادثة CINEVEX', 'CINEVEX Chat');
   document.getElementById('chatPanelSub').textContent = chatText('دردشة جماعية مع كل المستخدمين', 'Group chat with all users');
