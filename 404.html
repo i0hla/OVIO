@@ -4436,6 +4436,7 @@ async function loadTorboxStreams(force = false) {
     const raw = await torboxFetchAddonStreams();
     const seen = new Set();
     torboxStreamsCache = raw.map(torboxParseStream).filter(s => {
+      if (/web[-. ]?dl|webrip/i.test(`${s.name || ''} ${s.title || ''} ${s.description || ''}`)) return false;
       const k = s.url || s.infoHash;
       if (!k || seen.has(k)) return false;
       seen.add(k); return true;
@@ -4620,19 +4621,6 @@ async function playTorboxStream(i) {
       file = videos.find(f => tag.test(f.name || ''));
     }
     if (!file) file = videos.sort((a, b) => (b.size || 0) - (a.size || 0))[0] || torrent.files[0];
-    // Final audio fix: in-browser WASM remux re-encodes Dolby/DTS to AAC.
-    try {
-      const direct = await torboxApi('torrents/requestdl', {
-        query: { token: torboxSession.apiKey, torrent_id: torrentId, file_id: file.id }
-      });
-      if (typeof direct !== 'string' || !direct.startsWith('http')) throw new Error('no direct');
-      showToast(torboxText('مشغّل CINEVEX الذكي — صوت مضمون', 'CINEVEX smart player — guaranteed audio'));
-      await torboxPlayRemux(direct);
-      return;
-    } catch (e) {
-      console.warn('remux failed, HLS fallback', e);
-      showToast(torboxText('فشل المشغّل الذكي: ', 'Smart player failed: ') + (e.message || e));
-    }
     try {
       let stream = await torboxApi('stream/createstream', {
         query: { id: torrentId, file_id: file.id, type: 'torrent', chosen_audio_index: 0 }
