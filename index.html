@@ -23,8 +23,8 @@ if (window.tailwind) tailwind.config = {
         noir: '#070709',
         stage: '#0c0c10',
         ivory: '#f0ece4',
-        gold: '#d4cdc2',
-        goldSoft: '#e5dfd5'
+        gold: 'var(--gold)',
+        goldSoft: 'var(--gold-soft)'
       }
     }
   }
@@ -814,10 +814,6 @@ body.lights-off #playerFrameWrap {
       </span>
     </button>
 
-    <div class="hidden lg:flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-ivory/55">
-      <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
-      <span data-i18n="edition_label">Prestige Cinema Edition</span>
-    </div>
 
     <div class="flex items-center gap-2">
       <button onclick="toggleChatPanel()" title="Chat"
@@ -1486,14 +1482,11 @@ body.lights-off #playerFrameWrap {
     <div id="profileBanner" class="relative w-full overflow-hidden flex items-end"
       style="min-height:min(72vh,640px);background: linear-gradient(135deg, #100f12 0%, #070709 55%, #030304 100%);">
       <div class="absolute inset-0 pointer-events-none" style="background:linear-gradient(180deg, rgba(2,2,3,0.72) 0%, rgba(2,2,3,0.18) 26%, rgba(2,2,3,0.05) 52%, rgba(2,2,3,0.82) 84%, #020203 100%);"></div>
-      <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-28 sm:pt-32 pb-10 sm:pb-14">
-    <div class="mb-10 sm:mb-16 flex flex-wrap items-center justify-between gap-3">
-      <button onclick="navigateHome()" class="inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:text-goldSoft transition-colors">
+      <button onclick="navigateHome()" class="absolute top-24 sm:top-28 z-20 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/45 backdrop-blur-xl border border-white/12 text-xs font-bold text-gold hover:text-goldSoft transition-colors" style="inset-inline-start:1.5rem">
         <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-180"></i>
         <span data-i18n="back_home">Back to Home</span>
       </button>
-      <span id="profileBadge" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.18em] bg-white/[0.05] text-ivory/55 border border-white/[0.08]">Public Profile</span>
-    </div>
+      <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-28 sm:pt-32 pb-10 sm:pb-14">
 
     <!-- Profile Hero -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -1566,7 +1559,7 @@ body.lights-off #playerFrameWrap {
 
         <!-- Banner Accent Picker -->
         <div class="space-y-2.5">
-          <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-ivory/50" data-i18n="prof_banner_label">Profile Banner Mood</label>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-ivory/50" id="profThemeLabel">Site Theme</label>
           <div id="profBannerPicker" class="flex flex-wrap items-center gap-3"></div>
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <label class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.06] hover:bg-gold hover:text-[#060608] text-ivory border border-white/10 cursor-pointer transition-all inline-flex items-center gap-1.5">
@@ -2233,13 +2226,38 @@ const AVATAR_SVGS = {
   spark: `<svg viewBox="0 0 24 24" class="w-1/2 h-1/2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l1.9 5.6L20 10.5l-5.6 1.9L12.5 18l-1.9-5.6L5 10.5l5.6-1.9Z"/></svg>`,
   initials: `INITIALS`
 };
-const BANNER_THEMES = {
-  obsidian: 'linear-gradient(135deg, #111114 0%, #070709 55%, #020203 100%)',
-  espresso: 'linear-gradient(135deg, #19130f 0%, #0b0807 55%, #020203 100%)',
-  crimson:  'linear-gradient(135deg, #1b0a0e 0%, #090507 55%, #020203 100%)',
-  slate:    'linear-gradient(135deg, #0d131a 0%, #06080b 55%, #020203 100%)',
-  moss:     'linear-gradient(135deg, #0b1411 0%, #060807 55%, #020203 100%)'
+
+/* ================= Site-wide luxury themes ================= */
+const SITE_THEMES = {
+  obsidian: { nameAr: 'أوبسيديان ذهبي', nameEn: 'Obsidian Gold', gold: '#d4cdc2', soft: '#e5dfd5', glow: 'rgba(212,205,194,0.22)', tint: 'rgba(212,205,194,0.05)', banner: 'linear-gradient(135deg,#111114,#070709 55%,#020203)' },
+  crimson:  { nameAr: 'قرمزي ملكي', nameEn: 'Royal Crimson', gold: '#e11d48', soft: '#fb7185', glow: 'rgba(225,29,72,0.35)', tint: 'rgba(225,29,72,0.07)', banner: 'linear-gradient(135deg,#2a0a12,#12050a 55%,#020203)' },
+  emerald:  { nameAr: 'زمردي', nameEn: 'Emerald', gold: '#10b981', soft: '#6ee7b7', glow: 'rgba(16,185,129,0.35)', tint: 'rgba(16,185,129,0.07)', banner: 'linear-gradient(135deg,#06231a,#04120d 55%,#020203)' },
+  sapphire: { nameAr: 'ياقوت أزرق', nameEn: 'Sapphire', gold: '#3b82f6', soft: '#93c5fd', glow: 'rgba(59,130,246,0.35)', tint: 'rgba(59,130,246,0.07)', banner: 'linear-gradient(135deg,#0a1a33,#050d1a 55%,#020203)' },
+  amethyst: { nameAr: 'جمشت بنفسجي', nameEn: 'Amethyst', gold: '#a855f7', soft: '#d8b4fe', glow: 'rgba(168,85,247,0.35)', tint: 'rgba(168,85,247,0.07)', banner: 'linear-gradient(135deg,#1e0a33,#0f051a 55%,#020203)' },
+  rose:     { nameAr: 'وردي فاخر', nameEn: 'Luxury Rose', gold: '#f472b6', soft: '#fbcfe8', glow: 'rgba(244,114,182,0.35)', tint: 'rgba(244,114,182,0.07)', banner: 'linear-gradient(135deg,#2b0f1e,#160812 55%,#020203)' },
+  amber:    { nameAr: 'كهرماني', nameEn: 'Amber', gold: '#f59e0b', soft: '#fcd34d', glow: 'rgba(245,158,11,0.35)', tint: 'rgba(245,158,11,0.07)', banner: 'linear-gradient(135deg,#2a1a05,#150d03 55%,#020203)' },
+  teal:     { nameAr: 'فيروزي', nameEn: 'Teal', gold: '#14b8a6', soft: '#5eead4', glow: 'rgba(20,184,166,0.35)', tint: 'rgba(20,184,166,0.07)', banner: 'linear-gradient(135deg,#04231f,#03120f 55%,#020203)' },
+  silver:   { nameAr: 'فضي بلاتيني', nameEn: 'Platinum Silver', gold: '#cbd5e1', soft: '#f1f5f9', glow: 'rgba(203,213,225,0.3)', tint: 'rgba(203,213,225,0.06)', banner: 'linear-gradient(135deg,#14181f,#0a0d12 55%,#020203)' },
+  sunset:   { nameAr: 'غروب', nameEn: 'Sunset', gold: '#fb923c', soft: '#fdba74', glow: 'rgba(251,146,60,0.35)', tint: 'rgba(251,146,60,0.07)', banner: 'linear-gradient(135deg,#2b1206,#170a04 55%,#020203)' },
+  espresso: { nameAr: 'إسبريسو', nameEn: 'Espresso', gold: '#b08968', soft: '#ddb892', glow: 'rgba(176,137,104,0.35)', tint: 'rgba(176,137,104,0.07)', banner: 'linear-gradient(135deg,#1d130c,#100a06 55%,#020203)' },
+  slate:    { nameAr: 'أردوازي', nameEn: 'Slate', gold: '#94a3b8', soft: '#cbd5e1', glow: 'rgba(148,163,184,0.3)', tint: 'rgba(148,163,184,0.06)', banner: 'linear-gradient(135deg,#0d131a,#06080b 55%,#020203)' }
 };
+function applySiteTheme(key) {
+  const theme = SITE_THEMES[key] || SITE_THEMES.obsidian;
+  const root = document.documentElement.style;
+  root.setProperty('--gold', theme.gold);
+  root.setProperty('--gold-soft', theme.soft);
+  root.setProperty('--gold-glow', theme.glow);
+  document.body.style.backgroundImage =
+    `radial-gradient(ellipse 70% 42% at 64% -12%, ${theme.tint}, transparent 56%),` +
+    `radial-gradient(ellipse 40% 34% at 10% 36%, ${theme.tint}, transparent 60%),` +
+    `radial-gradient(ellipse 48% 40% at 90% 86%, ${theme.tint}, transparent 60%)`;
+  safeSet('cinevex_theme', key);
+}
+applySiteTheme(safeGet('cinevex_theme', 'obsidian'));
+
+const BANNER_THEMES = Object.fromEntries(
+  Object.entries(SITE_THEMES).map(([k, t]) => [k, t.banner]));
 
 function renderAvatarMarkup(key, user) {
   if (key === 'initials') {
@@ -2361,7 +2379,7 @@ function renderProfileView(fillInputs = false) {
   document.getElementById('profileHeroBio').textContent = notFound
     ? t('prof_not_found_sub')
     : (d.bio || (isAr() ? 'عاشق للسينما يستكشف الأفلام والمسلسلات بالوضع الليلي الفاخر.' : 'Cinema lover exploring films & series in pure OLED dark mode.'));
-  document.getElementById('profileBadge').textContent = isOwn ? t('prof_my_badge') : t('prof_public_badge');
+  const badgeEl = document.getElementById('profileBadge'); if (badgeEl) badgeEl.textContent = isOwn ? t('prof_my_badge') : t('prof_public_badge');
   document.getElementById('profileEditGrid').classList.toggle('hidden', !isOwn);
   document.getElementById('profileMyListBtn').classList.toggle('hidden', !isOwn);
   document.getElementById('profileSignOutBtn').classList.toggle('hidden', !isOwn);
@@ -2387,8 +2405,12 @@ function renderProfileView(fillInputs = false) {
       <button type="button" onclick="updatePref('avatar','${k}')" class="avatar-choice ${p.avatar === k ? 'active' : ''}" title="${k}">
         ${k === 'initials' ? `<span class="text-sm font-black text-gold">${esc((d.name || 'C').charAt(0).toUpperCase())}</span>` : AVATAR_SVGS[k].replace('w-1/2 h-1/2','w-5 h-5')}
       </button>`).join('');
-    document.getElementById('profBannerPicker').innerHTML = Object.entries(BANNER_THEMES).map(([k, bg]) => `
-      <button type="button" onclick="updatePref('banner','${k}')" class="banner-swatch ${p.banner === k ? 'active' : ''}" style="background:${bg}" title="${k}"></button>`).join('');
+    document.getElementById('profBannerPicker').innerHTML = Object.entries(SITE_THEMES).map(([k, t]) => `
+      <button type="button" onclick="updatePref('banner','${k}');applySiteTheme('${k}');renderProfileView()"
+        class="flex flex-col items-center gap-1.5 group" title="${isAr() ? t.nameAr : t.nameEn}">
+        <span class="banner-swatch ${p.banner === k ? 'active' : ''}" style="background:${t.banner};border-color:${t.gold}"></span>
+        <span class="text-[9px] font-bold ${p.banner === k ? 'text-gold' : 'text-ivory/45'}">${isAr() ? t.nameAr : t.nameEn}</span>
+      </button>`).join('');
     const favs = p.favGenres || [];
     document.getElementById('profGenresPicker').innerHTML = GENRES.map(g => `
       <button type="button" onclick="toggleFavGenre(${g.id})" class="genre-chip ${favs.includes(g.id) ? 'active' : ''}">${esc(isAr() ? g.ar : g.en)}</button>`).join('');
