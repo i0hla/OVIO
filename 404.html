@@ -3437,14 +3437,21 @@ async function loadHeroLogo(s, type, token) {
       logoPath = pick ? pick.file_path : null;
       heroLogoCache[key] = logoPath;
     }
-    if (!logoPath || token !== state.heroToken) return;
+    if (!logoPath) {
+      if (token === state.heroToken) document.getElementById('heroTitle').classList.remove('hidden');
+      return;
+    }
+    if (token !== state.heroToken) return;
     const img = document.getElementById('heroLogo');
     img.onload = () => {
       if (token !== state.heroToken) return;
       img.classList.remove('hidden');
       document.getElementById('heroTitle').classList.add('hidden');
     };
-    img.onerror = () => { img.classList.add('hidden'); };
+    img.onerror = () => {
+      img.classList.add('hidden');
+      if (token === state.heroToken) document.getElementById('heroTitle').classList.remove('hidden');
+    };
     img.alt = s.title || s.name || '';
     img.src = 'https://image.tmdb.org/t/p/w500' + logoPath;
   } catch (e) { /* keep text title */ }
@@ -3470,7 +3477,12 @@ async function setHero(idx) {
   const heroTitleEl = document.getElementById('heroTitle');
   const heroLogoEl = document.getElementById('heroLogo');
   heroTitleEl.textContent = s.title || s.name || '';
-  heroTitleEl.classList.remove('hidden');
+  heroTitleEl.classList.add('hidden');
+  setTimeout(() => {
+    if (token === state.heroToken && document.getElementById('heroLogo').classList.contains('hidden')) {
+      heroTitleEl.classList.remove('hidden');
+    }
+  }, 1400);
   heroLogoEl.classList.add('hidden');
   heroLogoEl.removeAttribute('src');
   loadHeroLogo(s, type, token);
@@ -3498,7 +3510,7 @@ async function setHero(idx) {
     const tr = vids.find(x => x.type === 'Trailer') || vids.find(x => x.type === 'Teaser') || vids[0];
     if (tr && (!state.profilePrefs || state.profilePrefs.autoPlayHero !== false)) {
       state.heroTrailerMuted = true; updateMuteUI();
-      frame.src = `https://www.youtube.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${tr.key}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&disablekb=1&iv_load_policy=3&fs=0&showinfo=0&cc_load_policy=0`;
+      frame.src = `https://www.youtube-nocookie.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${tr.key}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&disablekb=1&iv_load_policy=3&fs=0&showinfo=0&cc_load_policy=0`;
       frame.onload = () => { setTimeout(() => box.classList.remove('opacity-0'), 1200); state.heroPlaying = true; applyScroll(); };
     }
   } catch {}
@@ -5311,7 +5323,17 @@ function applyScroll() {
   const bd = document.getElementById('heroBackdrop');
   if (bd && y < vh) bd.style.transform = `translateY(${(y * 0.14).toFixed(1)}px) scale(${(1 + p * 0.04).toFixed(3)})`;
   const inView = y < vh * 0.85;
-  if (inView !== state.heroPlaying) { state.heroPlaying = inView; heroCommand(inView ? 'playVideo' : 'pauseVideo'); }
+  if (inView !== state.heroPlaying) {
+    state.heroPlaying = inView;
+    const box = document.getElementById('heroTrailerContainer');
+    if (inView) {
+      heroCommand('playVideo');
+      setTimeout(() => { if (state.heroPlaying) box.classList.remove('opacity-0'); }, 600);
+    } else {
+      box.classList.add('opacity-0');
+      setTimeout(() => heroCommand('pauseVideo'), 350);
+    }
+  }
 }
 let scrollTick = false;
 window.addEventListener('scroll', () => {
