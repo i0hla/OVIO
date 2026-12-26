@@ -1329,6 +1329,8 @@ body.lights-off #playerFrameWrap {
             </button>
             <input id="torboxVolume" type="range" min="0" max="100" value="100" class="w-20 accent-emerald-400 shrink-0"
               oninput="torboxSetVolume(this.value)" />
+            <button onclick="torboxCopyDirect()" title="Copy direct link" class="text-white/85 hover:text-emerald-300 shrink-0"><i data-lucide="link" class="w-5 h-5"></i></button>
+            <button onclick="torboxOpenDirect()" title="Open direct link" class="text-white/85 hover:text-emerald-300 shrink-0"><i data-lucide="external-link" class="w-5 h-5"></i></button>
             <button onclick="toggleTorboxSubPanel()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-full text-[11px] font-black text-white shrink-0">CC</button>
             <button onclick="torboxFullscreen()" class="text-white hover:text-emerald-300 shrink-0">
               <i data-lucide="maximize" class="w-5 h-5"></i>
@@ -3642,8 +3644,10 @@ let torboxRemux = null;
 async function torboxPlayRemux(directUrl) {
   const v = document.getElementById('torboxVideo');
   if (!window.MediaSource) throw new Error('no MSE');
-  // file length via range probe
-  const probe = await fetch(directUrl, { headers: { Range: 'bytes=0-0' } });
+  window.torboxDirectUrl = directUrl;
+  const mediaUrl = TORBOX_PROXY + '?media=' + encodeURIComponent(directUrl);
+  // file length via range probe (through our Supabase proxy: TorBox CDN blocks CORS)
+  const probe = await fetch(mediaUrl, { headers: { Range: 'bytes=0-0' } });
   if (!probe.ok && probe.status !== 206) throw new Error('probe ' + probe.status);
   const range = probe.headers.get('content-range') || '';
   const length = Number((range.match(/\/(\d+)$/) || [])[1] || probe.headers.get('content-length'));
@@ -3656,7 +3660,7 @@ async function torboxPlayRemux(directUrl) {
     workerUrl: URL.createObjectURL(workerBlob),
     workerOptions: { type: 'module' },
     length,
-    read: (offset, size) => fetch(directUrl, {
+    read: (offset, size) => fetch(mediaUrl, {
       headers: { Range: `bytes=${offset}-${offset + size - 1}` }
     }).then(r => r.arrayBuffer())
   });
@@ -3786,6 +3790,18 @@ function torboxToggleMute() {
   const v = document.getElementById('torboxVideo');
   v.muted = !v.muted;
   document.getElementById('torboxVolume').value = v.muted ? 0 : Math.round(v.volume * 100);
+}
+async function torboxCopyDirect() {
+  if (!window.torboxDirectUrl) return;
+  try {
+    await navigator.clipboard.writeText(window.torboxDirectUrl);
+    showToast(torboxText('تم نسخ رابط TorBox المباشر', 'TorBox direct link copied'));
+  } catch {
+    prompt(torboxText('انسخ الرابط المباشر:', 'Copy the direct link:'), window.torboxDirectUrl);
+  }
+}
+function torboxOpenDirect() {
+  if (window.torboxDirectUrl) window.open(window.torboxDirectUrl, '_blank');
 }
 function torboxFullscreen() {
   const stage = document.getElementById('torboxStage');
@@ -4615,6 +4631,7 @@ async function playTorboxStream(i) {
       return;
     } catch (e) {
       console.warn('remux failed, HLS fallback', e);
+      showToast(torboxText('فشل المشغّل الذكي: ', 'Smart player failed: ') + (e.message || e));
     }
     try {
       let stream = await torboxApi('stream/createstream', {
