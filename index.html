@@ -3928,6 +3928,18 @@ document.addEventListener('click', (e) => {
   toggleMobileRail(false);
 });
 
+function refreshChatLanguage() {
+  const set = (id, ar, en) => { const el = document.getElementById(id); if (el) el.textContent = chatText(ar, en); };
+  set('chatBtnLabel', 'محادثة', 'Chat');
+  set('chatPanelTitle', 'المحادثة', 'Chat');
+  set('chatPanelSub', 'دردشة جماعية مع كل المستخدمين', 'Group chat with all users');
+  const input = document.getElementById('chatInput');
+  if (input) input.placeholder = state.user
+    ? chatText('اكتب رسالة…', 'Write a message…')
+    : chatText('سجل دخولك عشان تشارك', 'Sign in to join');
+  const gif = document.getElementById('chatGifSearch');
+  if (gif) gif.placeholder = chatText('ابحث عن GIF…', 'Search GIFs…');
+}
 function toggleChatPanel(force) {
   const panel = document.getElementById('chatPanel');
   const show = force !== undefined ? force : panel.classList.contains('hidden');
@@ -3961,13 +3973,7 @@ function toggleChatPanel(force) {
     }
     btn.classList.toggle('chat-btn-active', show);
   }
-  document.getElementById('chatBtnLabel').textContent = chatText('محادثة', 'Chat');
-  document.getElementById('chatPanelTitle').textContent = chatText('المحادثة', 'Chat');
-  document.getElementById('chatPanelSub').textContent = chatText('دردشة جماعية مع كل المستخدمين', 'Group chat with all users');
-  document.getElementById('chatInput').placeholder = state.user
-    ? chatText('اكتب رسالة…', 'Write a message…')
-    : chatText('سجل دخولك عشان تشارك', 'Sign in to join');
-  document.getElementById('chatGifSearch').placeholder = chatText('ابحث عن GIF…', 'Search GIFs…');
+  refreshChatLanguage();
   icons();
   if (show && !chatUnsub && window.CinevexAuth && window.CinevexAuth.subscribeChat) {
     chatUnsub = window.CinevexAuth.subscribeChat(renderChatMessages);
@@ -5268,6 +5274,7 @@ function applyLanguageUI() {
   renderNavPills();
   updateWatchlistBadge();
   syncAccountUI();
+  if (typeof refreshChatLanguage === 'function') refreshChatLanguage();
 }
 
 async function refreshStoredMetadata() {
