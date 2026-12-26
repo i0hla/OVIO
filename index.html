@@ -313,6 +313,12 @@ body.lights-off #playerFrameWrap {
 }
 .banner-swatch:hover { transform: scale(1.08); }
 .banner-swatch.active { border-color: var(--gold-soft); box-shadow: 0 0 0 2px rgba(2,2,3,0.9), 0 0 0 4px rgba(212,205,194,0.35); }
+.ep-still { transition: filter 0.35s ease, transform 0.5s ease; }
+.ep-card.spoiler-blur .ep-still { filter: blur(18px) saturate(0.7) brightness(0.75); transform: scale(1.12); }
+.ep-card.spoiler-blur:hover .ep-still, .ep-card.spoiler-blur:focus-visible .ep-still { filter: blur(0) saturate(1) brightness(1); transform: scale(1.03); }
+.ep-card.spoiler-blur .ep-shield { opacity: 1; }
+.ep-card.spoiler-blur:hover .ep-shield { opacity: 0; }
+.ep-shield { opacity: 0; transition: opacity 0.3s ease; }
 .season-menu { animation: seasonMenuIn 0.18s cubic-bezier(0.22,1,0.36,1); transform-origin: top; }
 @keyframes seasonMenuIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .season-item.active { background: rgba(212,205,194,0.14); border-color: rgba(212,205,194,0.4); }
@@ -1281,7 +1287,7 @@ body.lights-off #playerFrameWrap {
                 </div>
               </div>
             </div>
-            <div id="episodesStrip" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5"></div>
+            <div id="episodesStrip" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
           </div>
         </div>
 
@@ -1501,6 +1507,14 @@ body.lights-off #playerFrameWrap {
 
           <div class="flex items-center justify-between gap-4 py-2 border-t border-white/[0.06]">
             <div>
+              <p class="text-xs font-bold text-ivory" data-i18n="prof_pref_spoiler">Blur Episode Images</p>
+              <p class="text-[11px] text-ivory/45" data-i18n="prof_pref_spoiler_sub">Hide episode stills to avoid spoilers (hover to peek)</p>
+            </div>
+            <button id="toggleSpoilerBlur" onclick="toggleBoolPref('spoilerBlur')" class="pref-toggle on" aria-label="Toggle spoiler blur"></button>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 py-2 border-t border-white/[0.06]">
+            <div>
               <p class="text-xs font-bold text-ivory" data-i18n="prof_pref_lang">Language / اللغة</p>
               <p class="text-[11px] text-ivory/45" data-i18n="prof_pref_lang_sub">Switch interface between English & Arabic</p>
             </div>
@@ -1534,6 +1548,44 @@ body.lights-off #playerFrameWrap {
     </div>
   </section>
 
+
+  <!-- ========== DMCA PAGE VIEW ========== -->
+  <section id="dmcaView" class="view-section hidden pt-28 sm:pt-32 max-w-3xl mx-auto px-4 sm:px-8 pb-8">
+    <button onclick="navigateHome()" class="inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:text-goldSoft transition-colors mb-8">
+      <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-180"></i>
+      <span data-i18n="back_home">Back to Home</span>
+    </button>
+    <p class="text-[10px] font-extrabold uppercase tracking-[0.28em] text-gold mb-3">CINEVEX</p>
+    <h1 class="font-display text-5xl sm:text-6xl text-ivory leading-none mb-4">DMCA</h1>
+    <p class="text-sm text-ivory/55 mb-10" data-i18n="dmca_sub">Copyright & takedown policy</p>
+
+    <div dir="ltr" class="text-left space-y-8 text-[15px] leading-relaxed text-ivory/80">
+      <p>CINEVEX functions strictly as an automated search engine and metadata aggregator. We <strong class="text-ivory">DO NOT</strong> host, store, stream, or upload any video, media file, or copyrighted material on our servers.</p>
+
+      <div>
+        <h2 class="font-display text-2xl text-ivory mb-3">1. Automated Third-Party Indexing</h2>
+        <p>All media content, streams, and downloads accessible via CINEVEX are scraped, indexed, and fetched in real-time from unaffiliated third-party websites and APIs. CINEVEX acts merely as a client-side directory and proxy tool, similar to Google Search, linking you to content that is already publicly accessible on the internet.</p>
+        <p class="mt-3">We have absolutely no control over the content hosted by these third parties. We do not curate, upload, or manage any of the media files. Therefore, we cannot directly delete or remove videos from the internet because they do not reside on our infrastructure.</p>
+      </div>
+
+      <div>
+        <h2 class="font-display text-2xl text-ivory mb-3">2. Copyright Infringement &amp; Removal</h2>
+        <p>CINEVEX fully respects intellectual property rights. If you are a copyright owner or an authorized agent and you believe that a specific link or embedded player on CINEVEX infringes upon your copyright, you may submit a takedown request. Upon receiving a valid request, we will promptly blacklist and remove the indexing of the requested link from our platform.</p>
+        <p class="mt-3"><strong class="text-ivory">Important:</strong> Removing a link from CINEVEX will <strong class="text-ivory">NOT</strong> remove the actual media file from the internet. The content will remain active on the third-party server hosting it. You must contact the actual hosting provider or server administrator to request a complete and permanent takedown of the file.</p>
+      </div>
+
+      <div>
+        <h2 class="font-display text-2xl text-ivory mb-3">3. Submitting a Notice</h2>
+        <p>To request the removal of an indexed link from CINEVEX, please contact our administrative team. To ensure a prompt response, your request must include:</p>
+        <ul class="list-disc ps-6 mt-3 space-y-2">
+          <li>The exact CINEVEX URL where the link/embed is found.</li>
+          <li>Specific details regarding the copyrighted work claimed to have been infringed.</li>
+          <li>Proof of your copyright ownership or authorization to act on behalf of the owner.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- FOOTER -->
   <footer class="mt-20 border-t border-white/[0.07]">
     <div class="max-w-[1640px] mx-auto px-4 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1544,7 +1596,10 @@ body.lights-off #playerFrameWrap {
         <span class="text-sm font-black tracking-[0.16em] text-ivory">CINE<span class="text-gold">VEX</span></span>
         <span class="text-xs text-ivory/40" data-i18n="footer_tagline">Prestige Cinema Edition</span>
       </div>
-      <p class="text-[11px] text-ivory/40" data-i18n="footer_credit">Metadata & artwork via TMDB · Multi-server streaming</p>
+      <div class="flex items-center gap-5">
+        <p class="text-[11px] text-ivory/40" data-i18n="footer_credit">Metadata & artwork via TMDB · Multi-server streaming</p>
+        <button onclick="openDmcaView()" class="text-[11px] font-extrabold tracking-[0.14em] text-ivory/55 hover:text-gold transition-colors">DMCA</button>
+      </div>
     </div>
   </footer>
 </main>
@@ -1681,7 +1736,7 @@ const I18N = {
     mood_eyebrow:'Browse by Mood', mood_heading:'Explore Genres',
     editors_pick:'Editor’s Spotlight', lights_off:'Theater Mode', lights_on:'Lights On',
     share_btn:'Share', link_copied:'Link copied!',
-    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Sign in to sync your list', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In', account_soon_msg:'Sign-in is still loading, try again in a moment.', auth_welcome_title:'Welcome Back', auth_welcome_sub:'Sign in to sync your list & playback history', auth_create_title:'Create Account', auth_create_sub:'Start your personal cinema profile', auth_tab_signin:'Sign In', auth_tab_signup:'Create Account', auth_name_label:'Display Name', auth_name_ph:'Your name', auth_email_label:'Email', auth_email_ph:'name@example.com', auth_pass_label:'Password', auth_signin_btn:'Sign In', auth_signup_btn:'Create Account', auth_signout_btn:'Sign Out', auth_or:'OR', auth_google_btn:'Continue with Google', auth_local_hint:'Your saved movies sync to your account across devices.', auth_forgot:'Forgot password?', auth_username_hint:'3–12 characters: letters, numbers or underscore. This becomes your profile link.', auth_err_username:'Username must be 3–12 characters: letters, numbers or underscore.', auth_err_username_taken:'That username is taken, try another.', username_title:'Choose your username', username_sub:'This is your public profile link. 3–12 characters: letters, numbers or underscore.', username_claim_btn:'Claim Username', prof_favorites:'Favorite Movies', prof_share_btn:'Share Profile', prof_public_badge:'Public Profile', prof_my_badge:'My Profile', prof_not_found:'Profile not found', prof_not_found_sub:'No CINEVEX member with this username yet.', prof_upload_photo:'Upload Photo', prof_remove_photo:'Remove Photo', prof_upload_banner:'Upload Banner', prof_remove_banner:'Remove Banner', prof_show_fav:'Show my favorites on my public profile', prof_show_fav_sub:'Anyone with your profile link can see your favorite movies list', prof_fav_hidden:'This member keeps their favorites private.', prof_fav_empty:'No favorite movies yet.', prof_link_copied:'Profile link copied!', prof_signin_first:'Sign in first to open your profile', prof_choose_username_hint:'Pick your username in the profile settings below, then save', fav_add:'Favorite', fav_added:'Added to Favorites', fav_removed:'Removed from Favorites', favorites_empty:'No favorites yet. Tap the heart on any title to add it here.', prof_clear_fav:'Clear Favorites', auth_err_email:'Please enter a valid email address.', auth_err_pass:'Password must be at least 6 characters.', auth_err_name:'Please enter your display name.', auth_signed_in:'Signed in successfully', auth_signed_out:'Signed out', prof_nav:'Profile', prof_placeholder_badge:'Public Profile', prof_genres_stat:'Favorite Genres', prof_default_srv:'Default Server', prof_personal_heading:'Personal Profile', prof_avatar_label:'Choose Avatar Icon', prof_banner_label:'Profile Banner Mood', prof_handle_label:'Username', prof_bio_label:'Bio / Favorite Quote', prof_fav_genres:'Favorite Genres', prof_save_btn:'Save Changes', prof_reset_btn:'Reset Defaults', prof_prefs_heading:'Playback Preferences', prof_pref_autoplay:'Auto-play Hero Trailer', prof_pref_autoplay_sub:'Play background preview automatically on Home', prof_pref_failover:'Auto-Switch Server', prof_pref_failover_sub:'Automatically try next server on timeout', prof_pref_lang:'Language / اللغة', prof_pref_lang_sub:'Switch interface between English & Arabic', prof_data_heading:'Local Library Data', prof_data_sub:'Manage your saved watchlist and watch progress stored in this browser.', prof_clear_hist:'Clear Watch History', prof_clear_list:'Clear My List', prof_saved_toast:'Profile saved!', prof_reset_toast:'Profile reset to defaults', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming'
+    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Sign in to sync your list', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In', account_soon_msg:'Sign-in is still loading, try again in a moment.', auth_welcome_title:'Welcome Back', auth_welcome_sub:'Sign in to sync your list & playback history', auth_create_title:'Create Account', auth_create_sub:'Start your personal cinema profile', auth_tab_signin:'Sign In', auth_tab_signup:'Create Account', auth_name_label:'Display Name', auth_name_ph:'Your name', auth_email_label:'Email', auth_email_ph:'name@example.com', auth_pass_label:'Password', auth_signin_btn:'Sign In', auth_signup_btn:'Create Account', auth_signout_btn:'Sign Out', auth_or:'OR', auth_google_btn:'Continue with Google', auth_local_hint:'Your saved movies sync to your account across devices.', auth_forgot:'Forgot password?', auth_username_hint:'3–12 characters: letters, numbers or underscore. This becomes your profile link.', auth_err_username:'Username must be 3–12 characters: letters, numbers or underscore.', auth_err_username_taken:'That username is taken, try another.', username_title:'Choose your username', username_sub:'This is your public profile link. 3–12 characters: letters, numbers or underscore.', username_claim_btn:'Claim Username', prof_favorites:'Favorite Movies', prof_share_btn:'Share Profile', prof_public_badge:'Public Profile', prof_my_badge:'My Profile', prof_not_found:'Profile not found', prof_not_found_sub:'No CINEVEX member with this username yet.', prof_upload_photo:'Upload Photo', prof_remove_photo:'Remove Photo', prof_upload_banner:'Upload Banner', prof_remove_banner:'Remove Banner', prof_show_fav:'Show my favorites on my public profile', prof_show_fav_sub:'Anyone with your profile link can see your favorite movies list', prof_fav_hidden:'This member keeps their favorites private.', prof_fav_empty:'No favorite movies yet.', prof_link_copied:'Profile link copied!', prof_signin_first:'Sign in first to open your profile', prof_choose_username_hint:'Pick your username in the profile settings below, then save', fav_add:'Favorite', fav_added:'Added to Favorites', fav_removed:'Removed from Favorites', favorites_empty:'No favorites yet. Tap the heart on any title to add it here.', prof_clear_fav:'Clear Favorites', auth_err_email:'Please enter a valid email address.', auth_err_pass:'Password must be at least 6 characters.', auth_err_name:'Please enter your display name.', auth_signed_in:'Signed in successfully', auth_signed_out:'Signed out', prof_nav:'Profile', prof_placeholder_badge:'Public Profile', prof_genres_stat:'Favorite Genres', prof_default_srv:'Default Server', prof_personal_heading:'Personal Profile', prof_avatar_label:'Choose Avatar Icon', prof_banner_label:'Profile Banner Mood', prof_handle_label:'Username', prof_bio_label:'Bio / Favorite Quote', prof_fav_genres:'Favorite Genres', prof_save_btn:'Save Changes', prof_reset_btn:'Reset Defaults', prof_prefs_heading:'Playback Preferences', prof_pref_autoplay:'Auto-play Hero Trailer', prof_pref_autoplay_sub:'Play background preview automatically on Home', prof_pref_failover:'Auto-Switch Server', prof_pref_failover_sub:'Automatically try next server on timeout', prof_pref_spoiler:'Blur Episode Images', prof_pref_spoiler_sub:'Hide episode stills to avoid spoilers (hover to peek)', ep_spoiler:'Spoiler shield on', prof_pref_lang:'Language / اللغة', prof_pref_lang_sub:'Switch interface between English & Arabic', prof_data_heading:'Local Library Data', prof_data_sub:'Manage your saved watchlist and watch progress stored in this browser.', prof_clear_hist:'Clear Watch History', prof_clear_list:'Clear My List', prof_saved_toast:'Profile saved!', prof_reset_toast:'Profile reset to defaults', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming', dmca_sub:'Copyright & takedown policy'
   },
   'ar-SA': {
     nav_home:'الرئيسية', nav_search:'بحث', my_list:'قائمتي', my_list_short:'المحفوظة',
@@ -1709,7 +1764,7 @@ const I18N = {
     mood_eyebrow:'حسب المزاج', mood_heading:'استكشف التصنيفات',
     editors_pick:'اختيار المحررين', lights_off:'وضع السينما', lights_on:'تشغيل الإضاءة',
     share_btn:'مشاركة', link_copied:'تم نسخ الرابط!',
-    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'سجّل دخولك لمزامنة قائمتك', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول', account_soon_msg:'تسجيل الدخول لسا يتحمّل، جرّب بعد لحظة.', auth_welcome_title:'مرحباً بعودتك', auth_welcome_sub:'سجّل دخولك لمزامنة قائمتك وسجل المشاهدة', auth_create_title:'إنشاء حساب', auth_create_sub:'ابدأ ملفك السينمائي الشخصي', auth_tab_signin:'تسجيل الدخول', auth_tab_signup:'إنشاء حساب', auth_name_label:'الاسم', auth_name_ph:'اكتب اسمك', auth_email_label:'البريد الإلكتروني', auth_email_ph:'name@example.com', auth_pass_label:'كلمة المرور', auth_signin_btn:'تسجيل الدخول', auth_signup_btn:'إنشاء الحساب', auth_signout_btn:'تسجيل الخروج', auth_or:'أو', auth_google_btn:'المتابعة باستخدام Google', auth_local_hint:'أفلامك المحفوظة تتزامن مع حسابك بين أجهزتك.', auth_forgot:'نسيت كلمة المرور؟', auth_username_hint:'من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية. هذا بيكون رابط ملفك الشخصي.', auth_err_username:'اسم المستخدم لازم من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', auth_err_username_taken:'اسم المستخدم هذا محجوز، جرّب غيره.', username_title:'اختر اسم المستخدم', username_sub:'هذا رابط ملفك العام. من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', username_claim_btn:'حجز اسم المستخدم', prof_favorites:'الأفلام المفضلة', prof_share_btn:'مشاركة الملف', prof_public_badge:'ملف عام', prof_my_badge:'ملفي الشخصي', prof_not_found:'الملف غير موجود', prof_not_found_sub:'ما فيه عضو في CINEVEX بهذا الاسم بعد.', prof_upload_photo:'رفع صورة', prof_remove_photo:'إزالة الصورة', prof_upload_banner:'رفع بانر', prof_remove_banner:'إزالة البانر', prof_show_fav:'إظهار أفلامي المفضلة في ملفي العام', prof_show_fav_sub:'أي شخص عنده رابط ملفك يقدر يشوف قائمة أفلامك المفضلة', prof_fav_hidden:'هذا العضو مخفي قائمة أفلامه المفضلة.', prof_fav_empty:'ما فيه أفلام مفضلة بعد.', prof_link_copied:'تم نسخ رابط الملف الشخصي!', prof_signin_first:'سجّل دخولك أولًا عشان تفتح ملفك الشخصي', prof_choose_username_hint:'اختر اسم المستخدم من إعدادات الملف تحت واضغط حفظ', fav_add:'المفضلة', fav_added:'أُضيف إلى المفضلة', fav_removed:'أُزيل من المفضلة', favorites_empty:'ما فيه مفضلة بعد. اضغط القلب على أي عمل عشان تضيفه هنا.', prof_clear_fav:'مسح المفضلة', auth_err_email:'يرجى إدخال بريد إلكتروني صحيح.', auth_err_pass:'كلمة المرور يجب أن تكون 6 أحرف على الأقل.', auth_err_name:'يرجى إدخال الاسم.', auth_signed_in:'تم تسجيل الدخول بنجاح', auth_signed_out:'تم تسجيل الخروج', prof_nav:'الملف الشخصي', prof_placeholder_badge:'ملف عام', prof_genres_stat:'تصنيفات مفضلة', prof_default_srv:'السيرفر الافتراضي', prof_personal_heading:'الملف الشخصي', prof_avatar_label:'اختر أيقونة الحساب', prof_banner_label:'لون خلفية الملف', prof_handle_label:'اسم المستخدم', prof_bio_label:'نبذة / اقتباس مفضل', prof_fav_genres:'التصنيفات المفضلة', prof_save_btn:'حفظ التعديلات', prof_reset_btn:'استعادة الافتراضي', prof_prefs_heading:'تفضيلات المشاهدة', prof_pref_autoplay:'تشغيل تريلر الواجهة تلقائياً', prof_pref_autoplay_sub:'تشغيل عرض الخلفية تلقائياً في الرئيسية', prof_pref_failover:'التبديل التلقائي للسيرفر', prof_pref_failover_sub:'تجربة السيرفر التالي تلقائياً عند التعطل', prof_pref_lang:'اللغة / Language', prof_pref_lang_sub:'التبديل بين العربية والإنجليزية', prof_data_heading:'بيانات المكتبة المحلية', prof_data_sub:'إدارة قائمة المشاهدة وسجل التقدم المحفوظين في المتصفح.', prof_clear_hist:'مسح سجل المشاهدة', prof_clear_list:'مسح قائمتي', prof_saved_toast:'تم حفظ الملف الشخصي!', prof_reset_toast:'تمت استعادة الإعدادات الافتراضية', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات'
+    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'سجّل دخولك لمزامنة قائمتك', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول', account_soon_msg:'تسجيل الدخول لسا يتحمّل، جرّب بعد لحظة.', auth_welcome_title:'مرحباً بعودتك', auth_welcome_sub:'سجّل دخولك لمزامنة قائمتك وسجل المشاهدة', auth_create_title:'إنشاء حساب', auth_create_sub:'ابدأ ملفك السينمائي الشخصي', auth_tab_signin:'تسجيل الدخول', auth_tab_signup:'إنشاء حساب', auth_name_label:'الاسم', auth_name_ph:'اكتب اسمك', auth_email_label:'البريد الإلكتروني', auth_email_ph:'name@example.com', auth_pass_label:'كلمة المرور', auth_signin_btn:'تسجيل الدخول', auth_signup_btn:'إنشاء الحساب', auth_signout_btn:'تسجيل الخروج', auth_or:'أو', auth_google_btn:'المتابعة باستخدام Google', auth_local_hint:'أفلامك المحفوظة تتزامن مع حسابك بين أجهزتك.', auth_forgot:'نسيت كلمة المرور؟', auth_username_hint:'من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية. هذا بيكون رابط ملفك الشخصي.', auth_err_username:'اسم المستخدم لازم من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', auth_err_username_taken:'اسم المستخدم هذا محجوز، جرّب غيره.', username_title:'اختر اسم المستخدم', username_sub:'هذا رابط ملفك العام. من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', username_claim_btn:'حجز اسم المستخدم', prof_favorites:'الأفلام المفضلة', prof_share_btn:'مشاركة الملف', prof_public_badge:'ملف عام', prof_my_badge:'ملفي الشخصي', prof_not_found:'الملف غير موجود', prof_not_found_sub:'ما فيه عضو في CINEVEX بهذا الاسم بعد.', prof_upload_photo:'رفع صورة', prof_remove_photo:'إزالة الصورة', prof_upload_banner:'رفع بانر', prof_remove_banner:'إزالة البانر', prof_show_fav:'إظهار أفلامي المفضلة في ملفي العام', prof_show_fav_sub:'أي شخص عنده رابط ملفك يقدر يشوف قائمة أفلامك المفضلة', prof_fav_hidden:'هذا العضو مخفي قائمة أفلامه المفضلة.', prof_fav_empty:'ما فيه أفلام مفضلة بعد.', prof_link_copied:'تم نسخ رابط الملف الشخصي!', prof_signin_first:'سجّل دخولك أولًا عشان تفتح ملفك الشخصي', prof_choose_username_hint:'اختر اسم المستخدم من إعدادات الملف تحت واضغط حفظ', fav_add:'المفضلة', fav_added:'أُضيف إلى المفضلة', fav_removed:'أُزيل من المفضلة', favorites_empty:'ما فيه مفضلة بعد. اضغط القلب على أي عمل عشان تضيفه هنا.', prof_clear_fav:'مسح المفضلة', auth_err_email:'يرجى إدخال بريد إلكتروني صحيح.', auth_err_pass:'كلمة المرور يجب أن تكون 6 أحرف على الأقل.', auth_err_name:'يرجى إدخال الاسم.', auth_signed_in:'تم تسجيل الدخول بنجاح', auth_signed_out:'تم تسجيل الخروج', prof_nav:'الملف الشخصي', prof_placeholder_badge:'ملف عام', prof_genres_stat:'تصنيفات مفضلة', prof_default_srv:'السيرفر الافتراضي', prof_personal_heading:'الملف الشخصي', prof_avatar_label:'اختر أيقونة الحساب', prof_banner_label:'لون خلفية الملف', prof_handle_label:'اسم المستخدم', prof_bio_label:'نبذة / اقتباس مفضل', prof_fav_genres:'التصنيفات المفضلة', prof_save_btn:'حفظ التعديلات', prof_reset_btn:'استعادة الافتراضي', prof_prefs_heading:'تفضيلات المشاهدة', prof_pref_autoplay:'تشغيل تريلر الواجهة تلقائياً', prof_pref_autoplay_sub:'تشغيل عرض الخلفية تلقائياً في الرئيسية', prof_pref_failover:'التبديل التلقائي للسيرفر', prof_pref_failover_sub:'تجربة السيرفر التالي تلقائياً عند التعطل', prof_pref_spoiler:'تمويه صور الحلقات', prof_pref_spoiler_sub:'إخفاء صور الحلقات ضد الحرق (مرّر فوقها للمعاينة)', ep_spoiler:'حماية من الحرق', prof_pref_lang:'اللغة / Language', prof_pref_lang_sub:'التبديل بين العربية والإنجليزية', prof_data_heading:'بيانات المكتبة المحلية', prof_data_sub:'إدارة قائمة المشاهدة وسجل التقدم المحفوظين في المتصفح.', prof_clear_hist:'مسح سجل المشاهدة', prof_clear_list:'مسح قائمتي', prof_saved_toast:'تم حفظ الملف الشخصي!', prof_reset_toast:'تمت استعادة الإعدادات الافتراضية', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات', dmca_sub:'سياسة حقوق النشر وطلبات الإزالة'
   }
 };
 const t = k => I18N[state.lang][k] || k;
@@ -1746,8 +1801,18 @@ function currentRoute() {
   return p.replace(/\/+$/, '') || '/';
 }
 let homeLoaded = false;
+function openDmcaView(push = true) {
+  switchView('dmca');
+  setNavActive(null);
+  document.title = 'DMCA — CINEVEX';
+  if (push) pushRoute(`${BASE_PATH}/dmca`);
+  window.scrollTo({ top: 0 });
+  icons();
+}
+
 function handleRoute() {
   const route = currentRoute();
+  if (route === '/dmca') { openDmcaView(false); return; }
   const prof = route.match(/^\/@([A-Za-z0-9_]{1,30})$/);
   if (prof) { openProfileView(prof[1].toLowerCase(), { fromRoute: true }); return; }
   const title = route.match(/^\/(movie|tv)\/(\d+)/);
@@ -2160,6 +2225,7 @@ function renderProfileView(fillInputs = false) {
     document.getElementById('profServerSelect').value = p.defaultServer || 'stellar';
     document.getElementById('toggleAutoplay').classList.toggle('on', p.autoPlayHero !== false);
     document.getElementById('toggleFailover').classList.toggle('on', p.autoFailover !== false);
+    document.getElementById('toggleSpoilerBlur').classList.toggle('on', p.spoilerBlur !== false);
     document.getElementById('toggleShowFav').classList.toggle('on', p.showFavorites !== false);
 
     document.getElementById('profAvatarPicker').innerHTML = Object.keys(AVATAR_SVGS).map(k => `
@@ -2211,6 +2277,7 @@ function toggleBoolPref(key) {
   savePrefs();
   renderProfileView();
   queuePrefsSync();
+  if (key === 'spoilerBlur' && state.player.id && state.player.type === 'tv') renderEpisodes(state.player.season);
 }
 function toggleFavGenre(id) {
   const arr = new Set(state.profilePrefs.favGenres || []);
@@ -3434,20 +3501,67 @@ function onSeasonChange() { selectSeason(state.player.season); }
 document.addEventListener('click', e => {
   if (!e.target.closest('#seasonDropdownWrap')) closeSeasonMenu();
 });
-function renderEpisodes(seasonNum) {
+async function renderEpisodes(seasonNum) {
   const so = state.player.seasonsData.find(s => s.season_number === seasonNum);
   const count = (so && so.episode_count) || 12;
   const f = document.getElementById('episodeFilterInput');
   f.classList.toggle('hidden', count <= 12);
   f.value = '';
-  let html = '';
-  for (let ep = 1; ep <= count; ep++) {
+  const strip = document.getElementById('episodesStrip');
+  const blur = state.profilePrefs.spoilerBlur !== false;
+  const meta = state.player.meta || {};
+  const fallbackImg = meta.backdrop_path ? IMG_BACKDROP + meta.backdrop_path
+    : (meta.poster_path ? IMG_POSTER + meta.poster_path : NO_POSTER);
+  const card = (ep, name, still, runtime, airDate, rating) => {
     const on = ep === state.player.episode;
-    html += `<button data-ep="${ep}" onclick="selectEpisode(${seasonNum}, ${ep})" class="episode-tile px-3 py-3 rounded-xl text-xs font-extrabold border text-center ${on
-      ? 'bg-gold text-[#09070a] border-gold shadow-lg shadow-white/10'
-      : 'bg-white/[0.04] hover:bg-white/[0.1] text-ivory/85 border-white/10'}">${esc(t('ep_short'))} ${ep}</button>`;
+    return `<button data-ep="${ep}" onclick="selectEpisode(${seasonNum}, ${ep})"
+      class="ep-card ${blur ? 'spoiler-blur' : ''} group relative rounded-2xl overflow-hidden border text-start transition-all active:scale-[0.98] ${on
+        ? 'border-gold ring-1 ring-gold/70 shadow-[0_16px_40px_-14px_rgba(212,205,194,0.45)]'
+        : 'border-white/10 hover:border-white/30'}">
+      <span class="relative block aspect-video overflow-hidden bg-[#0c0c11]">
+        <img src="${still}" alt="" loading="lazy" class="ep-still w-full h-full object-cover" />
+        <span class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/25"></span>
+        <span class="ep-shield absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-ivory/90">
+          <i data-lucide="eye-off" class="w-5 h-5"></i>
+          <span class="text-[10px] font-extrabold tracking-wide">${esc(t('ep_spoiler'))}</span>
+        </span>
+        <span class="absolute top-2 ltr:left-2 rtl:right-2 px-2 py-0.5 rounded-full text-[10px] font-black ${on ? 'bg-gold text-[#09070a]' : 'bg-black/65 text-ivory backdrop-blur-md'}">${esc(t('ep_short'))} ${ep}</span>
+        ${on ? '<span class="absolute top-2 ltr:right-2 rtl:left-2 w-6 h-6 rounded-full bg-gold text-[#09070a] flex items-center justify-center"><i data-lucide="play" class="w-3 h-3 fill-current"></i></span>' : ''}
+        <span class="absolute bottom-2 inset-x-2.5 flex items-center gap-2 text-[10px] font-bold text-ivory/75">
+          ${runtime ? `<span>${runtime} ${isAr() ? 'د' : 'min'}</span>` : ''}
+          ${airDate ? `<span>${esc(airDate)}</span>` : ''}
+          ${rating ? `<span class="text-gold">★ ${rating}</span>` : ''}
+        </span>
+      </span>
+      <span class="block px-3 py-2.5 bg-white/[0.03]">
+        <span class="block text-xs font-extrabold ${on ? 'text-gold' : 'text-ivory/90'} leading-snug line-clamp-2 min-h-[2rem]">${esc(name || ((isAr() ? 'الحلقة ' : 'Episode ') + ep))}</span>
+      </span>
+    </button>`;
+  };
+  // instant placeholder cards, then real stills/titles
+  strip.innerHTML = Array.from({ length: count }, (_, i) => card(i + 1, '', fallbackImg, 0, '', '')).join('');
+  icons();
+  state.player.episodeCache = state.player.episodeCache || {};
+  const cacheKey = `${state.player.id}_${seasonNum}_${state.lang}`;
+  let episodes = state.player.episodeCache[cacheKey];
+  if (!episodes) {
+    try {
+      const data = await tmdb(`/tv/${state.player.id}/season/${seasonNum}`);
+      episodes = data.episodes || [];
+      state.player.episodeCache[cacheKey] = episodes;
+    } catch { return; }
   }
-  document.getElementById('episodesStrip').innerHTML = html;
+  if (state.player.season !== seasonNum || state.currentView !== 'player') return;
+  if (!episodes.length) return;
+  strip.innerHTML = episodes.map(e => card(
+    e.episode_number,
+    e.name || '',
+    e.still_path ? IMG_BACKDROP + e.still_path : fallbackImg,
+    e.runtime || 0,
+    e.air_date || '',
+    e.vote_average ? Number(e.vote_average).toFixed(1) : ''
+  )).join('');
+  icons();
 }
 function filterEpisodesGrid() {
   const val = document.getElementById('episodeFilterInput').value.trim();
@@ -3594,7 +3708,7 @@ async function toggleLanguage() {
 function switchView(name) {
   if (name !== 'player') state.previousView = name;
   state.currentView = name;
-  ['home', 'collection', 'player', 'profile'].forEach(v => document.getElementById(v + 'View').classList.toggle('hidden', v !== name));
+  ['home', 'collection', 'player', 'profile', 'dmca'].forEach(v => document.getElementById(v + 'View').classList.toggle('hidden', v !== name));
   const hero = document.getElementById('heroTrailerIframe');
   if (name !== 'home') { hero.dataset.src = hero.src; hero.src = 'about:blank'; }
   else if (hero.dataset.src && hero.src === 'about:blank') { hero.src = hero.dataset.src; delete hero.dataset.src; }
