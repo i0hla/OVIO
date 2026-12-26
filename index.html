@@ -4436,7 +4436,7 @@ async function loadTorboxStreams(force = false) {
     const raw = await torboxFetchAddonStreams();
     const seen = new Set();
     torboxStreamsCache = raw.map(torboxParseStream).filter(s => {
-      if (/web[-. ]?dl|webrip/i.test(`${s.name || ''} ${s.title || ''} ${s.description || ''}`)) return false;
+      if (!/blu[-. ]?ray/i.test(`${s.name || ''} ${s.title || ''} ${s.description || ''}`)) return false;
       const k = s.url || s.infoHash;
       if (!k || seen.has(k)) return false;
       seen.add(k); return true;
