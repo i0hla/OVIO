@@ -3882,8 +3882,13 @@ function torboxParseStream(s) {
   const size = (text.match(/([\d.]+\s?(?:GB|MB))/i) || [])[1] || '';
   const seeders = (text.match(/👤\s*(\d+)/) || text.match(/seeders?:?\s*(\d+)/i) || [])[1] || '';
   const cached = /⚡|cached|instant/i.test(text) || Boolean(s.url);
+  const audio = /truehd|atmos/i.test(text) ? 'Atmos'
+    : /dts/i.test(text) ? 'DTS'
+    : /e-?ac-?3|ddp|dolby/i.test(text) ? 'DD+'
+    : /ac-?3/i.test(text) ? 'AC3'
+    : /aac/i.test(text) ? 'AAC' : '';
   const label = (s.title || s.name || '').split('\n')[0].slice(0, 90);
-  return { ...s, _q: q, _size: size, _seeders: seeders, _cached: cached, _label: label };
+  return { ...s, _q: q, _size: size, _seeders: seeders, _cached: cached, _label: label, _audio: audio };
 }
 
 async function loadTorboxStreams(force = false) {
@@ -3959,7 +3964,7 @@ function renderTorboxStreamList() {
       <span class="flex-1 min-w-0">
         <span class="block text-[11px] font-bold text-ivory/85 truncate" dir="ltr" style="text-align:start">${esc(s._label || s._q)}</span>
         <span class="block text-[10px] font-semibold text-ivory/45 mt-0.5">
-          ${s._cached ? '⚡ ' + torboxText('فوري', 'Instant') + ' · ' : ''}${esc(s._size)}${s._seeders ? ' · 👤 ' + esc(s._seeders) : ''}
+          ${s._cached ? '⚡ ' + torboxText('فوري', 'Instant') + ' · ' : ''}${esc(s._size)}${s._audio ? ' · 🔊 ' + esc(s._audio) : ''}${s._seeders ? ' · 👤 ' + esc(s._seeders) : ''}
         </span>
       </span>
       <i data-lucide="play" class="w-4 h-4 text-emerald-300 shrink-0"></i>
@@ -3967,9 +3972,11 @@ function renderTorboxStreamList() {
   icons();
 }
 
+let torboxHls = null;
 function stopTorboxVideo() {
   const v = document.getElementById('torboxVideo');
   if (!v) return;
+  if (torboxHls) { try { torboxHls.destroy(); } catch {} torboxHls = null; }
   v.pause();
   v.removeAttribute('src');
   v.load();
@@ -3995,14 +4002,65 @@ function playTorboxUrl(url) {
   document.getElementById('playerFrameWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+function torboxHashFromStream(s) {
+  if (s.infoHash) return s.infoHash;
+  if (s.url) {
+    const m = s.url.match(/\/(?:resolve\/)?torbox\/[^/]+\/([a-fA-F0-9]{40})/)
+      || s.url.match(/urn:btih:([a-fA-F0-9]{40})/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+async function playTorboxHls(hlsUrl) {
+  const v = document.getElementById('torboxVideo');
+  document.getElementById('playerIframe').classList.add('hidden');
+  v.classList.remove('hidden');
+  if (torboxHls) { try { torboxHls.destroy(); } catch {} torboxHls = null; }
+  const resumeAt = () => {
+    const saved = state.watchProgress[`${state.player.type}_${state.player.id}`];
+    if (saved && saved.timestamp > 5 && (state.player.type === 'movie'
+        || (saved.season === state.player.season && saved.episode === state.player.episode))) {
+      v.currentTime = saved.timestamp;
+    }
+  };
+  if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    v.src = hlsUrl;
+    v.addEventListener('loadedmetadata', resumeAt, { once: true });
+  } else {
+    if (!window.Hls) {
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js';
+        sc.onload = resolve; sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+    }
+    torboxHls = new window.Hls({ maxBufferLength: 60 });
+    torboxHls.loadSource(hlsUrl);
+    torboxHls.attachMedia(v);
+    torboxHls.on(window.Hls.Events.MANIFEST_PARSED, resumeAt);
+  }
+  v.play().catch(() => {});
+  v.ontimeupdate = () => {
+    if (!v.paused && Math.floor(v.currentTime) % 5 === 0) {
+      saveProgress(v.currentTime, { duration: v.duration || 0 });
+    }
+  };
+  document.getElementById('playerFrameWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function playTorboxStream(i) {
   const s = torboxStreamsCache[i];
   if (!s) return;
-  if (s.url) { playTorboxUrl(s.url); return; }
-  if (!s.infoHash) return;
+  const hash = torboxHashFromStream(s);
+  if (!hash) {
+    if (s.url) playTorboxUrl(s.url);
+    return;
+  }
   showToast(torboxText('جارٍ تجهيز البث من TorBox…', 'Preparing TorBox stream…'));
   try {
-    const magnet = `magnet:?xt=urn:btih:${s.infoHash}`;
+    const magnet = `magnet:?xt=urn:btih:${hash}`;
     const created = await torboxApi('torrents/createtorrent', {
       method: 'POST', form: { magnet, seed: '1', allow_zip: 'false' }
     });
@@ -4024,11 +4082,23 @@ async function playTorboxStream(i) {
       file = videos.find(f => tag.test(f.name || ''));
     }
     if (!file) file = videos.sort((a, b) => (b.size || 0) - (a.size || 0))[0] || torrent.files[0];
-    const link = await torboxApi('torrents/requestdl', {
-      query: { token: torboxSession.apiKey, torrent_id: torrentId, file_id: file.id }
-    });
-    if (typeof link === 'string' && link.startsWith('http')) playTorboxUrl(link);
-    else showToast(torboxText('ما قدرت أجيب رابط البث', 'Could not get stream link'));
+    // TorBox transcoding HLS: converts DTS/AC3/etc audio to browser-safe AAC
+    try {
+      const stream = await torboxApi('stream/createstream', {
+        query: { id: torrentId, file_id: file.id, type: 'torrent' }
+      });
+      if (stream && stream.hls_url) {
+        await playTorboxHls(stream.hls_url);
+        return;
+      }
+      throw new Error('no hls');
+    } catch {
+      const link = await torboxApi('torrents/requestdl', {
+        query: { token: torboxSession.apiKey, torrent_id: torrentId, file_id: file.id }
+      });
+      if (typeof link === 'string' && link.startsWith('http')) playTorboxUrl(link);
+      else showToast(torboxText('ما قدرت أجيب رابط البث', 'Could not get stream link'));
+    }
   } catch (e) {
     showToast(torboxText('خطأ TorBox: ', 'TorBox error: ') + e.message);
   }
