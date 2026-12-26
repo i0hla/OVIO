@@ -867,7 +867,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
     </div>
     <button onclick="toggleChatPanel(false)" class="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-ivory/80"><i data-lucide="x" class="w-4 h-4"></i></button>
   </div>
-  <div id="chatMessages" dir="ltr" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 no-scrollbar"></div>
+  <div id="chatMessages" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 no-scrollbar"></div>
   <div id="chatGifPicker" class="hidden border-t border-white/[0.08] p-3 space-y-2.5">
     <input id="chatGifSearch" type="text" class="auth-input" style="font-size:14px;padding:9px 12px"
       oninput="chatGifSearchDebounced(this.value)" />
@@ -880,7 +880,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
     <input id="chatInput" type="text" maxlength="500" autocomplete="off"
       class="flex-1 min-w-0 rounded-xl bg-white/[0.05] border border-white/10 px-3.5 py-2.5 text-sm text-ivory placeholder-ivory/35 focus:outline-none focus:border-gold/50" />
     <button type="submit" class="shrink-0 w-10 h-10 rounded-xl bg-gold text-[#060608] flex items-center justify-center hover:bg-goldSoft transition-colors">
-      <i data-lucide="send-horizontal" class="w-4.5 h-4.5" ></i>
+      <i data-lucide="send-horizontal" class="w-4.5 h-4.5 rtl:-scale-x-100" ></i>
     </button>
   </form>
 </div>
@@ -3802,9 +3802,10 @@ function toggleChatPanel(force) {
     panel.style.width = pw + 'px';
     panel.style.top = (r.bottom - 4) + 'px';
     const left = Math.max(10, Math.min(r.right - pw, window.innerWidth - pw - 10));
-    panel.style.left = left + 'px';
-    panel.style.right = 'auto';
+    panel.style.insetInlineStart = 'auto';
     panel.style.insetInlineEnd = 'auto';
+    panel.style.right = 'auto';
+    panel.style.left = left + 'px';
     const ox = (r.left + r.width / 2) - left;
     panel.style.transformOrigin = ox + 'px -14px';
     if (show) {
@@ -3858,12 +3859,12 @@ function renderChatMessages(messages) {
       : `<div class="w-7 h-7 rounded-full bg-gold/20 border border-gold/30 flex items-center justify-center text-[10px] font-black text-gold shrink-0">${esc((m.displayName || '?').slice(0, 1).toUpperCase())}</div>`;
     return `<div class="flex gap-2 ${mine ? 'flex-row-reverse' : ''}">
       ${avatar}
-      <div class="max-w-[78%] ${mine ? 'text-right' : 'text-left'}">
+      <div class="max-w-[78%] ${mine ? 'text-end' : 'text-start'}">
         <p dir="auto" class="text-[10px] font-bold text-ivory/45 px-1">${esc(m.displayName || 'User')}${m.username ? ' <span dir="ltr">@' + esc(m.username) + '</span>' : ''} · ${time}</p>
         ${m.gifUrl ? `<img src="${esc(m.gifUrl)}" class="rounded-2xl max-w-full mt-1 border border-white/10" loading="lazy" alt="GIF" />` : ''}
         ${m.text ? `<div class="inline-block mt-1 px-3.5 py-2 rounded-2xl text-[13px] leading-relaxed ${mine
-          ? 'bg-gold text-[#060608] font-semibold rounded-tr-md'
-          : 'bg-white/[0.07] text-ivory rounded-tl-md'}" dir="auto" style="text-align:start">${esc(m.text)}</div>` : ''}
+          ? 'bg-gold text-[#060608] font-semibold rounded-te-md'
+          : 'bg-white/[0.07] text-ivory rounded-ts-md'}" dir="auto" style="text-align:start">${esc(m.text)}</div>` : ''}
       </div>
     </div>`;
   }).join('');
