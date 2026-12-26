@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CINEVEX — Cinema Editorial Streaming</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script>
+if (window.tailwind) tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'Cairo', 'system-ui', 'sans-serif'],
+        display: ['"Instrument Serif"', 'Cairo', 'Georgia', 'serif']
+      },
+      colors: {
+        void: '#020203',
+        noir: '#070709',
+        stage: '#0c0c10',
+        ivory: '#f0ece4',
+        gold: '#d4cdc2',
+        goldSoft: '#e5dfd5'
+      }
+    }
+  }
+};
+</script>
+<style>
+/* ===================== DESIGN SYSTEM: CINEMA NOIR & GOLD v3 ===================== */
+:root {
+  --bg-void: #020203;
+  --bg-noir: #070709;
+  --bg-stage: #0c0c10;
+  --bg-elevated: #131318;
+  --line-subtle: rgba(255, 255, 255, 0.055);
+  --line-default: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --ivory: #f0ece4;
+  --ink-secondary: rgba(240, 236, 228, 0.74);
+  --ink-muted: rgba(240, 236, 228, 0.42);
+  --gold: #d4cdc2;
+  --gold-soft: #e5dfd5;
+  --gold-glow: rgba(212, 205, 194, 0.208);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --rail-w: 76px;
+}
+
+* { box-sizing: border-box; }
+html {
+  scroll-behavior: smooth;
+  background: var(--bg-void);
+  color: var(--ivory);
+  -webkit-tap-highlight-color: transparent;
+  color-scheme: dark;
+}
+body {
+  overflow-x: hidden;
+  user-select: none;
+  background-color: var(--bg-void);
+  background-image:
+    radial-gradient(ellipse 70% 42% at 64% -12%, rgba(212, 205, 194, 0.044), transparent 56%),
+    radial-gradient(ellipse 40% 34% at 10% 36%, rgba(120, 20, 45, 0.032), transparent 60%),
+    radial-gradient(ellipse 48% 40% at 90% 86%, rgba(65, 35, 95, 0.028), transparent 60%);
+  min-height: 100vh;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  opacity: 0.026;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+input, select, textarea { user-select: text; }
+img { -webkit-user-drag: none; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.drag-scroll { cursor: grab; scroll-behavior: auto !important; }
+.drag-scroll.is-dragging { cursor: grabbing; }
+
+/* Scroll progress hairline */
+#scrollProgress {
+  position: fixed;
+  top: 0;
+  inset-inline-start: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft), var(--ivory));
+  z-index: 96;
+  pointer-events: none;
+  transition: width 0.1s linear;
+}
+
+/* Theater / Lights-off dimmer */
+body.lights-off::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 2, 3, 0.92);
+  z-index: 62;
+  pointer-events: none;
+  animation: fadeSimple 0.35s ease;
+}
+body.lights-off #playerFrameWrap {
+  position: relative;
+  z-index: 65;
+  box-shadow: 0 0 120px -20px rgba(212, 205, 194, 0.188);
+}
+@keyframes fadeSimple { from { opacity: 0; } to { opacity: 1; } }
+
+/* ===================== FLOATING DESKTOP SIDE RAIL ===================== */
+#sideRail {
+  position: fixed;
+  top: 18px;
+  bottom: 18px;
+  inset-inline-start: 16px;
+  width: var(--rail-w);
+  z-index: 55;
+  border-radius: 28px;
+  background: rgba(6, 6, 8, 0.86);
+  border: 1px solid var(--line-subtle);
+  backdrop-filter: blur(28px) saturate(145%);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  transition: width 0.38s var(--ease-expo), box-shadow 0.3s ease;
+}
+#sideRail:hover {
+  width: 218px;
+  box-shadow: 0 32px 76px -16px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+#sideRail .rail-label {
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity 0.22s ease, max-width 0.34s var(--ease-expo), margin 0.34s var(--ease-expo);
+}
+#sideRail:hover .rail-label {
+  opacity: 1;
+  max-width: 140px;
+  margin-inline-start: 12px;
+}
+
+.rail-btn {
+  width: calc(100% - 20px);
+  min-width: 48px;
+  height: 42px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  transition: all 0.24s var(--ease-spring);
+  position: relative;
+  padding: 0 12px;
+}
+#sideRail:hover .rail-btn { justify-content: flex-start; }
+.rail-btn:hover { color: var(--ivory); background: rgba(250, 246, 239, 0.08); }
+.rail-btn.active-tab {
+  color: #09070a;
+  background: linear-gradient(135deg, var(--gold-soft) 0%, var(--gold) 100%);
+  box-shadow: 0 10px 24px -8px var(--gold-glow);
+}
+.rail-btn.active-tab i, .rail-btn.active-tab svg { color: #09070a !important; }
+.rail-badge {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--gold);
+  color: #09070a;
+  font-size: 9px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rail-btn.active-tab .rail-badge { background: #09070a; color: var(--gold); }
+
+@media (min-width: 1024px) {
+  .rail-offset { padding-inline-start: calc(var(--rail-w) + 34px); }
+  #topBar { inset-inline-start: calc(var(--rail-w) + 34px); }
+}
+
+/* ===================== SMART PROFILE AVATAR SLOT ===================== */
+.account-avatar-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, rgba(212, 205, 194, 0.14), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(212, 205, 194, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ivory);
+  transition: all 0.26s var(--ease-spring);
+  position: relative;
+}
+.account-avatar-btn:hover {
+  border-color: var(--gold-soft);
+  background: linear-gradient(145deg, rgba(212, 205, 194, 0.24), rgba(255, 255, 255, 0.08));
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 8px 24px -8px rgba(212, 205, 194, 0.28);
+}
+.account-status-dot {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #34d399;
+  border: 2px solid #020203;
+}
+#accountPopover {
+  position: fixed;
+  top: 72px;
+  inset-inline-end: 20px;
+  z-index: 70;
+  width: 272px;
+  border-radius: 22px;
+  background: rgba(10, 10, 13, 0.96);
+  border: 1px solid var(--line-default);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  box-shadow: 0 28px 70px -16px rgba(0, 0, 0, 0.95);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  pointer-events: none;
+  transition: all 0.24s var(--ease-expo);
+}
+#accountPopover.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* ===================== TOP UTILITY BAR ===================== */
+#topBar {
+  transition: background-color 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+  border-bottom: 1px solid transparent;
+}
+#topBar.scrolled {
+  background: rgba(2, 2, 3, 0.9);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border-color: var(--line-subtle);
+}
+
+/* ===================== MOBILE BOTTOM DOCK ===================== */
+#mobileDock {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  inset-inline: 12px;
+  z-index: 60;
+  border-radius: 26px;
+  background: rgba(6, 6, 8, 0.94);
+  border: 1px solid var(--line-default);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 22px 54px -12px rgba(0, 0, 0, 0.94);
+}
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 18px;
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 700;
+  transition: all 0.22s ease;
+  position: relative;
+}
+.dock-btn.active-tab {
+  color: #09070a;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+}
+
+.brand-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ebe6dd 0%, #cfc7b9 65%, #a89f91 100%);
+  box-shadow: 0 10px 26px -6px rgba(212, 205, 194, 0.413), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #0a0705;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ===================== HERO STAGE ===================== */
+.hero-stage-scrim {
+  background:
+    linear-gradient(0deg, var(--bg-void) 0%, rgba(2, 2, 3, 0.96) 15%, rgba(2, 2, 3, 0.42) 52%, rgba(2, 2, 3, 0.65) 100%),
+    linear-gradient(90deg, rgba(2, 2, 3, 0.98) 0%, rgba(2, 2, 3, 0.86) 40%, rgba(2, 2, 3, 0.22) 72%, rgba(2, 2, 3, 0.65) 100%);
+}
+[dir="rtl"] .hero-stage-scrim {
+  background:
+    linear-gradient(0deg, var(--bg-void) 0%, rgba(2, 2, 3, 0.96) 15%, rgba(2, 2, 3, 0.42) 52%, rgba(2, 2, 3, 0.65) 100%),
+    linear-gradient(270deg, rgba(2, 2, 3, 0.98) 0%, rgba(2, 2, 3, 0.86) 40%, rgba(2, 2, 3, 0.22) 72%, rgba(2, 2, 3, 0.65) 100%);
+}
+.hero-video-wrapper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hero-video-wrapper iframe {
+  position: absolute; top: 50%; left: 50%;
+  width: 100vw; height: 56.25vw; min-height: 100%; min-width: 177.77vh;
+  transform: translate(-50%, -50%) scale(1.16);
+  pointer-events: none; border: 0;
+}
+#heroBackdrop {
+  transition: opacity 0.9s var(--ease-expo), transform 18s ease-out;
+  transform: scale(1.07);
+}
+#heroBackdrop.is-loaded { transform: scale(1.0); }
+
+.hero-display-title {
+  font-family: 'Instrument Serif', 'Cairo', Georgia, serif;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+[dir="rtl"] .hero-display-title {
+  font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  font-weight: 900;
+}
+
+.chapter-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: all 0.28s var(--ease-spring);
+  text-align: start;
+  position: relative;
+  overflow: hidden;
+}
+.chapter-btn:hover { background: rgba(250, 246, 239, 0.065); border-color: var(--line-subtle); }
+.chapter-btn.active {
+  background: rgba(250, 246, 239, 0.11);
+  border-color: rgba(212, 205, 194, 0.375);
+  backdrop-filter: blur(20px);
+}
+.chapter-num {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: 25px;
+  line-height: 1;
+  color: var(--ink-muted);
+  transition: color 0.25s ease;
+}
+.chapter-btn.active .chapter-num { color: var(--gold); }
+.chapter-progress {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+}
+.chapter-btn.active .chapter-progress { animation: heroProg 28s linear forwards; }
+@keyframes heroProg { from { width: 0; } to { width: 100%; } }
+
+.cta-ivory {
+  background: var(--ivory);
+  color: #09070a;
+  box-shadow: 0 18px 42px -12px rgba(250, 246, 239, 0.36);
+  transition: all 0.28s var(--ease-spring);
+}
+.cta-ivory:hover {
+  background: var(--gold);
+  color: #09070a;
+  transform: translateY(-2px);
+  box-shadow: 0 20px 44px -10px rgba(212, 205, 194, 0.413);
+}
+.cta-ivory:active { transform: translateY(0) scale(0.97); }
+
+.cta-outline {
+  background: rgba(250, 246, 239, 0.065);
+  border: 1px solid var(--line-default);
+  backdrop-filter: blur(18px);
+  color: var(--ivory);
+  transition: all 0.28s var(--ease-spring);
+}
+.cta-outline:hover {
+  background: rgba(250, 246, 239, 0.14);
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+.cta-outline.is-saved {
+  background: rgba(212, 205, 194, 0.135);
+  border-color: rgba(212, 205, 194, 0.413);
+  color: var(--gold-soft);
+}
+
+/* ===================== TOP 10 RANKED NUMERALS ===================== */
+.rank-item {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding-inline-start: 40px;
+}
+.rank-num {
+  position: absolute;
+  inset-inline-start: -4px;
+  bottom: -10px;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: 142px;
+  font-style: italic;
+  line-height: 0.78;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(212, 205, 194, 0.39);
+  pointer-events: none;
+  z-index: 0;
+  transition: -webkit-text-stroke-color 0.3s ease, transform 0.4s var(--ease-spring);
+}
+.rank-item:hover .rank-num {
+  -webkit-text-stroke-color: rgba(235, 230, 221, 0.92);
+  transform: translateY(-5px) scale(1.03);
+}
+@media (max-width: 640px) {
+  .rank-item { padding-inline-start: 28px; }
+  .rank-num { font-size: 102px; }
+}
+
+/* ===================== CARDS ===================== */
+.poster-card {
+  position: relative;
+  z-index: 1;
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--bg-noir);
+  border: 1px solid var(--line-subtle);
+  box-shadow: 0 14px 32px -16px rgba(0, 0, 0, 0.88);
+  transition: transform 0.4s var(--ease-spring), box-shadow 0.4s var(--ease-spring), border-color 0.3s ease;
+  cursor: pointer;
+}
+.poster-card:hover {
+  transform: translateY(-8px) scale(1.032);
+  border-color: rgba(212, 205, 194, 0.51);
+  box-shadow: 0 28px 54px -16px rgba(0, 0, 0, 0.96), 0 0 38px -12px rgba(212, 205, 194, 0.285);
+  z-index: 6;
+}
+.poster-card img { transition: transform 0.65s var(--ease-expo); }
+.poster-card:hover img { transform: scale(1.06); }
+
+.poster-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 6, 9, 0.56) 0%, transparent 28%),
+    linear-gradient(0deg, rgba(2, 2, 3, 0.98) 0%, rgba(2, 2, 3, 0.62) 40%, transparent 66%);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px;
+}
+.poster-card:hover .poster-overlay { opacity: 1; }
+
+.card-action-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 8, 13, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--ivory);
+  backdrop-filter: blur(12px);
+  transition: all 0.2s ease;
+}
+.card-action-btn:hover { background: var(--gold); color: #09070a; border-color: var(--gold); transform: scale(1.08); }
+.card-action-btn.is-saved { background: var(--gold); color: #09070a; border-color: var(--gold); }
+
+.wide-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--bg-noir);
+  border: 1px solid var(--line-subtle);
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.88);
+  transition: transform 0.4s var(--ease-spring), border-color 0.3s ease, box-shadow 0.4s var(--ease-spring);
+  cursor: pointer;
+}
+.wide-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(212, 205, 194, 0.488);
+  box-shadow: 0 28px 52px -16px rgba(0, 0, 0, 0.96), 0 0 34px -14px rgba(212, 205, 194, 0.255);
+}
+.wide-card img { transition: transform 0.7s var(--ease-expo); }
+.wide-card:hover img { transform: scale(1.055); }
+
+/* Genre chips */
+.genre-chip {
+  padding: 9px 18px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--line-default);
+  background: rgba(250, 246, 239, 0.045);
+  color: var(--ink-secondary);
+  transition: all 0.24s var(--ease-spring);
+  white-space: nowrap;
+}
+.genre-chip:hover { border-color: var(--gold); color: var(--ivory); background: rgba(212, 205, 194, 0.075); }
+.genre-chip.active {
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #09070a;
+  border-color: var(--gold);
+  box-shadow: 0 8px 22px -6px var(--gold-glow);
+}
+
+/* Studio portal tiles */
+.studio-tile {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line-subtle);
+  padding: 24px 20px;
+  text-align: start;
+  transition: transform 0.36s var(--ease-spring), border-color 0.3s ease, box-shadow 0.36s var(--ease-spring);
+  cursor: pointer;
+}
+.studio-tile:hover {
+  transform: translateY(-5px);
+  border-color: rgba(250, 246, 239, 0.34);
+  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.95);
+}
+
+/* Mid-page Spotlight Feature Banner */
+.spotlight-banner {
+  position: relative;
+  border-radius: 30px;
+  overflow: hidden;
+  border: 1px solid var(--line-default);
+  background: var(--bg-noir);
+  box-shadow: 0 32px 80px -24px rgba(0, 0, 0, 0.95);
+}
+
+/* ===================== MODALS: SPOTLIGHT SEARCH & QUICK LOOK ===================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(1, 1, 2, 0.92);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+.modal-backdrop.open { opacity: 1; pointer-events: auto; }
+.modal-backdrop .modal-panel {
+  transform: translateY(18px) scale(0.97);
+  transition: transform 0.34s var(--ease-expo);
+}
+.modal-backdrop.open .modal-panel { transform: translateY(0) scale(1); }
+
+#studioSheet {
+  position: fixed;
+  inset: 0;
+  z-index: 72;
+  background: rgba(1, 1, 2, 0.88);
+  backdrop-filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+}
+#studioSheet.open { opacity: 1; pointer-events: auto; }
+#studioSheet .sheet-inner { transform: translateY(100%); transition: transform 0.34s var(--ease-expo); }
+#studioSheet.open .sheet-inner { transform: translateY(0); }
+
+/* ===================== ROW & REVEAL ===================== */
+.row-track { padding: 18px 8px 26px; margin: -18px -8px -10px; }
+.row-btn {
+  backdrop-filter: blur(18px);
+  background: rgba(15, 13, 19, 0.86);
+  border: 1px solid var(--line-default);
+  color: var(--ivory);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72);
+  transition: all 0.24s var(--ease-spring);
+}
+.row-btn:hover { background: var(--gold); color: #09070a; border-color: var(--gold); transform: translateY(-50%) scale(1.06); }
+
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.75s var(--ease-expo), transform 0.75s var(--ease-expo); }
+.reveal.in { opacity: 1; transform: none; }
+.view-section { animation: fadeUp 0.42s var(--ease-expo) forwards; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.skeleton {
+  background: linear-gradient(90deg, #07070a 25%, #121218 50%, #07070a 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.surface-panel {
+  background: linear-gradient(180deg, rgba(9, 9, 12, 0.96) 0%, rgba(4, 4, 6, 0.98) 100%);
+  border: 1px solid var(--line-subtle);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 26px 64px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.server-pill { transition: all 0.24s var(--ease-spring); }
+.server-pill:active { transform: scale(0.96); }
+.episode-tile { transition: all 0.22s var(--ease-spring); }
+.episode-tile:hover { transform: translateY(-2px); }
+
+@media (hover: none) {
+  .poster-card:hover { transform: none; }
+  .poster-overlay { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .chapter-btn.active .chapter-progress { animation: none; width: 100%; }
+  #heroBackdrop { transition: opacity 0.3s ease; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body class="antialiased selection:bg-[#d4cdc2] selection:text-black">
+
+<div id="scrollProgress"></div>
+
+<!-- ===================== FLOATING DESKTOP SIDE RAIL ===================== -->
+<aside id="sideRail" class="hidden lg:flex" aria-label="Main navigation">
+  <button onclick="navigateHome()" class="flex items-center justify-center mb-6 w-full" aria-label="CINEVEX">
+    <span class="brand-badge">
+      <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current translate-x-[1px]"><path d="M7.5 4.9 19 12 7.5 19.1V4.9Z"/></svg>
+    </span>
+  </button>
+
+  <nav class="flex-1 w-full flex flex-col items-center gap-1 overflow-y-auto no-scrollbar">
+    <button onclick="navigateHome()" data-nav="home" class="rail-btn active-tab">
+      <i data-lucide="home" class="w-[18px] h-[18px] shrink-0"></i>
+      <span class="rail-label text-xs font-bold" data-i18n="nav_home">Home</span>
+    </button>
+    <button onclick="openSearchOverlay()" class="rail-btn">
+      <i data-lucide="search" class="w-[18px] h-[18px] shrink-0"></i>
+      <span class="rail-label text-xs font-bold" data-i18n="nav_search">Search</span>
+    </button>
+    <button onclick="openWatchlistView()" data-nav="watchlist" class="rail-btn">
+      <i data-lucide="bookmark" class="w-[18px] h-[18px] shrink-0"></i>
+      <span class="rail-label text-xs font-bold" data-i18n="my_list">My List</span>
+      <span id="railWatchlistBadge" class="rail-badge hidden">0</span>
+    </button>
+    <button onclick="openCollection('top_rated_all', 'Top Rated Movies & TV', 'الأعلى تقييماً — أفلام ومسلسلات')" data-nav="top_rated_all" class="rail-btn">
+      <i data-lucide="award" class="w-[18px] h-[18px] shrink-0 text-[#d4cdc2]"></i>
+      <span class="rail-label text-xs font-bold" data-i18n="hub_top_rated">Top Rated</span>
+    </button>
+    <button onclick="openCollection('trending_movies', 'Trending Movies', 'أفلام رائجة الآن')" data-nav="trending_movies" class="rail-btn">
+      <i data-lucide="film" class="w-[18px] h-[18px] shrink-0"></i>
+      <span class="rail-label text-xs font-bold" data-i18n="hub_movies">Movies</span>
+    </button>
+    <button onclick="openCollection('trending_tv', 'Popular TV Shows', 'مسلسلات رائجة')" data-nav="trending_tv" class="rail-btn">
+      <i data-lucide="tv" class="w-[18px] h-[18px] shrink-0"></i>
+      <span class="rail-label text-xs font-bold" data-i18n="hub_tv">TV Shows</span>
+    </button>
+
+    <div class="w-8 h-px bg-white/10 my-2.5 shrink-0"></div>
+    <div id="networkPillsRow" class="w-full flex flex-col items-center gap-1"></div>
+  </nav>
+
+  <div class="w-full flex flex-col items-center pt-3 border-t border-white/[0.08] mt-2">
+    <button id="langToggleBtn" onclick="toggleLanguage()" title="Switch Language / تغيير اللغة" class="rail-btn">
+      <i data-lucide="globe" class="w-[18px] h-[18px] shrink-0 text-gold"></i>
+      <span id="langLabel" class="rail-label text-xs font-bold">العربية</span>
+    </button>
+  </div>
+</aside>
+
+<!-- ===================== SLIM TOP UTILITY BAR ===================== -->
+<header id="topBar" class="fixed top-0 inset-x-0 z-40">
+  <div class="max-w-[1640px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+    <button onclick="navigateHome()" class="lg:hidden flex items-center" aria-label="CINEVEX">
+      <span class="brand-badge !w-9 !h-9 !rounded-xl">
+        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current translate-x-[1px]"><path d="M7.5 4.9 19 12 7.5 19.1V4.9Z"/></svg>
+      </span>
+    </button>
+
+    <div class="hidden lg:flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-ivory/55">
+      <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+      <span data-i18n="edition_label">Prestige Cinema Edition</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="surpriseMe()" title="Pick something random"
+        class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-gold/20 border border-white/10 hover:border-gold/40 text-xs font-bold text-ivory hover:text-gold transition-all backdrop-blur-xl">
+        <i data-lucide="shuffle" class="w-3.5 h-3.5 text-gold"></i>
+        <span class="hidden sm:inline" data-i18n="surprise_me">Surprise Me</span>
+      </button>
+      <button onclick="openSearchOverlay()" class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 text-xs font-semibold text-ivory/90 transition-all backdrop-blur-xl">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-gold"></i>
+        <span class="hidden sm:inline" data-i18n="search_trigger">Search titles...</span>
+        <kbd class="hidden md:inline px-1.5 py-0.5 text-[10px] rounded bg-white/10 text-ivory/60">/</kbd>
+      </button>
+      <button onclick="toggleLanguage()" class="lg:hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-full bg-white/[0.06] border border-white/10 text-xs font-bold text-ivory">
+        <i data-lucide="globe" class="w-3.5 h-3.5 text-gold"></i>
+        <span id="langLabelMobile">ع</span>
+      </button>
+      <!-- Smart Account Avatar Slot (SVG ready for future auth) -->
+      <button id="accountAvatarBtn" onclick="toggleAccountPopover(event)" class="account-avatar-btn" aria-label="Account Profile" title="Account">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8.5" r="3.6" />
+          <path d="M5.2 19.2c1.4-3.1 4-4.7 6.8-4.7s5.4 1.6 6.8 4.7" />
+        </svg>
+        <span class="account-status-dot" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Smart Account Popover (Future Auth Hook) -->
+<div id="accountPopover" role="menu" aria-label="Account menu">
+  <div class="p-4 flex items-center gap-3 border-b border-white/[0.08]">
+    <div class="w-11 h-11 rounded-full bg-white/[0.06] border border-[#d4cdc2]/30 flex items-center justify-center text-ivory shrink-0">
+      <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8.5" r="3.6" />
+        <path d="M5.2 19.2c1.4-3.1 4-4.7 6.8-4.7s5.4 1.6 6.8 4.7" />
+      </svg>
+    </div>
+    <div class="min-w-0">
+      <p class="text-sm font-extrabold text-ivory truncate" data-i18n="account_guest">Guest Profile</p>
+      <p class="text-[11px] text-ivory/45 truncate" data-i18n="account_sync_note">Local session · Ready for sync</p>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-2 p-3 border-b border-white/[0.08]">
+    <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5 text-center">
+      <p id="acctSavedCount" class="text-base font-black text-gold">0</p>
+      <p class="text-[10px] font-semibold text-ivory/50" data-i18n="my_list">My List</p>
+    </div>
+    <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5 text-center">
+      <p id="acctHistoryCount" class="text-base font-black text-gold">0</p>
+      <p class="text-[10px] font-semibold text-ivory/50" data-i18n="account_watched">Watched</p>
+    </div>
+  </div>
+  <div class="p-2 space-y-1">
+    <button onclick="closeAccountPopover();openWatchlistView()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-ivory/85 hover:bg-white/[0.06] transition-colors">
+      <i data-lucide="bookmark" class="w-4 h-4 text-gold"></i><span data-i18n="my_list">My List</span>
+    </button>
+    <button onclick="closeAccountPopover();toggleLanguage()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-ivory/85 hover:bg-white/[0.06] transition-colors">
+      <i data-lucide="globe" class="w-4 h-4 text-gold"></i><span data-i18n="account_switch_lang">Switch Language</span>
+    </button>
+    <button onclick="onAccountAuthClick()" class="w-full mt-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-gold text-[#09070a] hover:bg-goldSoft transition-colors">
+      <i data-lucide="log-in" class="w-3.5 h-3.5"></i><span data-i18n="account_signin">Sign In / Coming Soon</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===================== SPOTLIGHT SEARCH OVERLAY ===================== -->
+<div id="searchOverlay" class="modal-backdrop" onclick="if(event.target===this) closeSearchOverlay()" aria-modal="true" role="dialog">
+  <div class="max-w-3xl mx-auto px-4 pt-20 sm:pt-28">
+    <div class="modal-panel rounded-[28px] bg-[#060608]/98 border border-white/15 shadow-[0_32px_90px_-10px_rgba(0,0,0,0.96)] overflow-hidden">
+      <div class="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-white/10">
+        <i data-lucide="search" class="w-5 h-5 text-gold shrink-0"></i>
+        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
+          placeholder="Search movies & TV..." data-i18n-placeholder="search_placeholder"
+          class="flex-1 bg-transparent text-base sm:text-lg text-ivory placeholder-ivory/40 focus:outline-none" />
+        <button onclick="closeSearchOverlay()" class="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-ivory/80 transition-colors" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="spotlightResults" class="p-4 sm:p-5 max-h-[60vh] overflow-y-auto no-scrollbar">
+        <p class="text-xs text-ivory/45 text-center py-8" data-i18n="spotlight_hint">Start typing to discover movies & TV series instantly, or press Enter for full results.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== QUICK LOOK / TRAILER PREVIEW MODAL ===================== -->
+<div id="quickLookModal" class="modal-backdrop flex items-center justify-center p-4" onclick="if(event.target===this) closeQuickLook()" aria-modal="true" role="dialog">
+  <div class="modal-panel relative w-full max-w-3xl rounded-[30px] bg-[#060608] border border-white/15 shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] overflow-hidden max-h-[92vh] overflow-y-auto no-scrollbar">
+    <button onclick="closeQuickLook()" aria-label="Close"
+      class="absolute top-4 ltr:right-4 rtl:left-4 z-20 w-10 h-10 rounded-full bg-black/65 hover:bg-gold hover:text-black text-ivory backdrop-blur-md border border-white/15 flex items-center justify-center transition-all">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+
+    <!-- Backdrop or live YouTube trailer -->
+    <div class="relative aspect-[16/9] bg-black overflow-hidden">
+      <img id="qlBackdrop" src="" alt="" class="w-full h-full object-cover" />
+      <iframe id="qlTrailerFrame" src="about:blank" title="Trailer preview" class="hidden absolute inset-0 w-full h-full border-0" allow="autoplay; encrypted-media"></iframe>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#060608] via-transparent to-black/30 pointer-events-none"></div>
+      <button id="qlTrailerToggle" onclick="toggleQuickLookTrailer()"
+        class="hidden absolute bottom-4 ltr:right-4 rtl:left-4 z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/70 hover:bg-gold hover:text-[#09070a] text-ivory text-xs font-bold border border-white/20 backdrop-blur-md transition-all">
+        <i data-lucide="play-circle" class="w-4 h-4"></i>
+        <span id="qlTrailerToggleText" data-i18n="watch_trailer">Trailer</span>
+      </button>
+    </div>
+
+    <div class="p-6 sm:p-8 -mt-10 relative z-10 space-y-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="qlType" class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-gold text-[#09070a]"></span>
+        <span id="qlRating" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-black/50 text-gold border border-gold/35"></span>
+        <span id="qlYear" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80"></span>
+        <span id="qlRuntime" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80"></span>
+      </div>
+      <h2 id="qlTitle" class="font-display text-4xl sm:text-5xl text-ivory leading-[1.02]"></h2>
+      <div id="qlGenres" class="flex flex-wrap gap-2"></div>
+      <p id="qlOverview" class="text-sm text-ivory/80 leading-relaxed"></p>
+      <div class="pt-2 flex flex-wrap items-center gap-3">
+        <button id="qlWatchBtn" class="cta-ivory px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center gap-2">
+          <i data-lucide="play" class="w-4 h-4 fill-current"></i><span data-i18n="watch_now">Watch Now</span>
+        </button>
+        <button id="qlSaveBtn" class="cta-outline px-5 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center gap-2">
+          <i data-lucide="bookmark" class="w-4 h-4"></i><span id="qlSaveText" data-i18n="add_my_list">My List</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MOBILE STUDIO SHEET ===================== -->
+<div id="studioSheet" onclick="if(event.target===this) closeStudioSheet()">
+  <div class="sheet-inner absolute inset-x-0 bottom-0 rounded-t-[30px] bg-[#060608] border-t border-white/15 p-6 pb-24">
+    <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5"></div>
+    <h3 class="text-lg font-extrabold text-ivory mb-4" data-i18n="studios_heading">Streaming Studios</h3>
+    <div id="mobileStudiosGrid" class="grid grid-cols-2 gap-3"></div>
+  </div>
+</div>
+
+<!-- ===================== MAIN ===================== -->
+<main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
+
+  <!-- ========== HOME VIEW ========== -->
+  <section id="homeView" class="view-section">
+    <!-- Asymmetric Prestige Hero Stage -->
+    <div id="heroSection" class="relative min-h-[92svh] sm:min-h-[96svh] w-full flex items-end pt-24 pb-12 sm:pb-16 overflow-hidden">
+      <img id="heroBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover object-center opacity-0" />
+      <div id="heroTrailerContainer" class="hero-video-wrapper opacity-0 transition-opacity duration-1000">
+        <iframe id="heroTrailerIframe" src="about:blank" title="Trailer" allow="autoplay; encrypted-media"></iframe>
+      </div>
+      <div class="hero-stage-scrim absolute inset-0"></div>
+      <div id="heroDim" class="absolute inset-0 bg-[#020203] opacity-0 pointer-events-none"></div>
+
+      <div id="heroContent" class="relative z-10 max-w-[1640px] w-full mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end will-change-transform">
+        <div class="lg:col-span-8 space-y-5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-[0.14em] bg-gold text-[#09070a]">
+              <i data-lucide="sparkles" class="w-3 h-3"></i>
+              <span data-i18n="hero_trending">Featured Today</span>
+            </span>
+            <span id="heroMediaTag" class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md text-ivory border border-white/15">Movie</span>
+            <span id="heroRating" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-black/50 backdrop-blur-md text-gold border border-gold/40">★ 0.0</span>
+            <span id="heroYear" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/5 text-ivory/80"></span>
+          </div>
+
+          <h1 id="heroTitle" class="hero-display-title text-5xl sm:text-7xl xl:text-[96px] text-ivory drop-shadow-[0_12px_36px_rgba(0,0,0,0.85)]">Loading...</h1>
+
+          <p id="heroOverview" class="text-sm sm:text-base text-ivory/80 line-clamp-3 leading-relaxed max-w-xl font-normal"></p>
+
+          <div class="pt-2 flex items-center gap-3.5">
+            <button id="heroWatchBtn" aria-label="Play" title="Play"
+              class="cta-ivory w-14 h-14 sm:w-16 sm:h-16 rounded-full inline-flex items-center justify-center shadow-[0_14px_38px_-10px_rgba(240,236,228,0.45)]">
+              <i data-lucide="play" class="w-6 h-6 fill-current translate-x-[1px] rtl:-translate-x-[1px]"></i>
+            </button>
+            <button id="heroInfoBtn" aria-label="Details & Trailer" title="Details & Trailer"
+              class="cta-outline w-12 h-12 sm:w-14 sm:h-14 rounded-full inline-flex items-center justify-center">
+              <i data-lucide="info" class="w-5 h-5 text-gold"></i>
+            </button>
+            <button id="heroSaveBtn" aria-label="Save to My List" title="My List"
+              class="cta-outline w-12 h-12 sm:w-14 sm:h-14 rounded-full inline-flex items-center justify-center">
+              <i data-lucide="bookmark" class="w-5 h-5"></i>
+            </button>
+            <button id="heroMuteBtn" onclick="toggleHeroTrailerMute()" aria-label="Mute toggle" title="Trailer Sound"
+              class="cta-outline w-12 h-12 sm:w-14 sm:h-14 rounded-full inline-flex items-center justify-center">
+              <i data-lucide="volume-x" class="w-5 h-5 text-gold"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 w-full">
+          <div class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-ivory/45 mb-2.5 px-1 hidden lg:block" data-i18n="chapters_label">Now Showing</div>
+          <div id="heroSelectorStrip" class="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible no-scrollbar drag-scroll pb-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editorial Discovery Feed -->
+    <div id="carouselsWrap" class="relative z-10 max-w-[1640px] mx-auto px-4 sm:px-8 pt-6 pb-16 space-y-16 sm:space-y-20">
+      <!-- Dynamic Continue Watching -->
+      <div id="continueWatchingSection" class="hidden reveal">
+        <div class="flex items-end justify-between mb-5">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-gold mb-1" data-i18n="resume_eyebrow">Pick up where you left off</p>
+            <h2 class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="continue_watching">Continue Watching</h2>
+          </div>
+          <button onclick="clearContinueWatching()" class="text-[11px] font-bold text-ivory/45 hover:text-rose-400 transition-colors" data-i18n="clear_all">Clear All</button>
+        </div>
+        <div id="continueWatchingRow" class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll"></div>
+      </div>
+
+      <!-- Interactive Mood / Genre Explorer -->
+      <div id="genreExplorerSection" class="reveal">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-gold mb-1" data-i18n="mood_eyebrow">Browse by Mood</p>
+            <h2 class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="mood_heading">Explore Genres</h2>
+          </div>
+          <div id="genreChipsRow" class="flex items-center gap-2 overflow-x-auto no-scrollbar drag-scroll pb-1"></div>
+        </div>
+        <div id="genreRowTrack" class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll"></div>
+      </div>
+
+      <!-- Dynamic Multi-Format Shelves + Mid-Page Spotlight Banner -->
+      <div id="carouselsContainer" class="space-y-16 sm:space-y-20"></div>
+    </div>
+  </section>
+
+  <!-- ========== COLLECTION / SEARCH / WATCHLIST VIEW ========== -->
+  <section id="collectionView" class="view-section hidden pt-24 sm:pt-28 max-w-[1640px] mx-auto px-4 sm:px-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-6 border-b border-white/10">
+      <div>
+        <button onclick="navigateHome()" class="inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:text-goldSoft mb-3 transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-180"></i>
+          <span data-i18n="back_home">Back to Home</span>
+        </button>
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h2 id="collectionTitle" class="font-display text-4xl sm:text-6xl text-ivory">Top Rated</h2>
+          <span id="collectionCount" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-gold/15 text-gold border border-gold/30"></span>
+        </div>
+        <p id="collectionSubtitle" class="text-xs sm:text-sm text-ivory/55 mt-1.5" data-i18n="collection_sub">Click any title to stream immediately</p>
+      </div>
+
+      <div id="collectionFiltersWrap" class="inline-flex items-center gap-1 bg-white/[0.04] p-1.5 rounded-2xl border border-white/10 self-start">
+        <button onclick="filterCollectionMedia('all')" data-col-filter="all" class="col-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-gold text-[#09070a] transition-all" data-i18n="filter_all">All</button>
+        <button onclick="filterCollectionMedia('movie')" data-col-filter="movie" class="col-filter-btn px-4 py-2 rounded-xl text-xs font-semibold text-ivory/70 hover:text-ivory transition-all" data-i18n="filter_movies">Movies</button>
+        <button onclick="filterCollectionMedia('tv')" data-col-filter="tv" class="col-filter-btn px-4 py-2 rounded-xl text-xs font-semibold text-ivory/70 hover:text-ivory transition-all" data-i18n="filter_tv">TV Shows</button>
+      </div>
+    </div>
+
+    <div id="collectionGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 sm:gap-6"></div>
+
+    <div class="mt-14 flex justify-center">
+      <button id="loadMoreBtn" onclick="loadMoreCollection()"
+        class="px-9 py-4 rounded-full bg-white/[0.06] hover:bg-gold hover:text-[#09070a] text-ivory font-extrabold text-sm border border-white/15 hover:border-gold transition-all active:scale-95">
+        <span data-i18n="load_more">Load More Titles</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ========== PLAYER VIEW ========== -->
+  <section id="playerView" class="view-section hidden relative pt-24 sm:pt-28 overflow-hidden">
+    <div class="absolute top-0 inset-x-0 h-[620px] pointer-events-none overflow-hidden -z-10">
+      <img id="playerAmbientBackdrop" src="" alt="" class="w-full h-full object-cover opacity-25 blur-3xl scale-110 transition-opacity duration-700" />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#020203]/55 via-[#020203]/92 to-[#020203]"></div>
+    </div>
+
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <button onclick="closePlayer()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/12 text-xs sm:text-sm font-bold text-ivory transition-all">
+          <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-180"></i>
+          <span data-i18n="back_browse">Back to Browse</span>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="progressStatusBadge" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold/15 border border-gold/35 text-xs text-gold font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+            <span id="progressStatusText"></span>
+          </div>
+          <button onclick="toggleLightsOff()" id="lightsOffBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.07] hover:bg-gold/20 border border-white/12 text-xs font-bold text-ivory transition-all">
+            <i data-lucide="moon" class="w-3.5 h-3.5 text-gold"></i>
+            <span data-i18n="lights_off">Theater Mode</span>
+          </button>
+          <button onclick="shareCurrentTitle()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/12 text-xs font-bold text-ivory transition-all">
+            <i data-lucide="share-2" class="w-3.5 h-3.5 text-gold"></i>
+            <span class="hidden sm:inline" data-i18n="share_btn">Share</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Console -->
+      <div id="playerFrameWrap" class="rounded-[26px] overflow-hidden bg-black border border-white/15 shadow-[0_36px_100px_-20px_rgba(0,0,0,0.96),0_0_80px_-24px_rgba(212, 205, 194, 0.165)]">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#050507]/98 border-b border-white/10">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar drag-scroll">
+            <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ivory/50 shrink-0" data-i18n="servers_label">Servers:</span>
+            <div id="serverButtonsRow" class="flex items-center gap-1.5"></div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="activeServerSubNode" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-bold text-gold bg-gold/10 border border-gold/25 px-3 py-1 rounded-full"></span>
+            <button onclick="switchToNextServer(false)" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/[0.06] hover:bg-gold/20 text-gold border border-gold/30 transition-all">
+              <span data-i18n="next_server_btn">Next Server ↻</span>
+            </button>
+          </div>
+        </div>
+        <div class="w-full" style="position:relative; aspect-ratio:16/9;">
+          <iframe id="playerIframe" title="Stellar player" src="about:blank"
+            style="position:absolute; inset:0; width:100%; height:100%; border:0;"
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+      </div>
+
+      <!-- 2-Column Editorial Details + Vertical Cast Rail -->
+      <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-8 space-y-6">
+          <div class="surface-panel p-6 sm:p-8 rounded-[28px] space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="detailTypeBadge" class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-gold text-[#09070a]">Movie</span>
+                <span id="detailRating" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-black/40 text-gold border border-gold/35"></span>
+                <span id="detailDate" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80"></span>
+                <span id="detailRuntime" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80"></span>
+              </div>
+              <button id="detailSaveBtn" onclick="toggleCurrentPlayerWatchlist()"
+                class="cta-outline px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                <span id="detailSaveText" data-i18n="add_my_list">My List</span>
+              </button>
+            </div>
+            <div>
+              <h1 id="detailTitle" class="font-display text-4xl sm:text-6xl text-ivory leading-[1.02]">Title</h1>
+              <p id="detailTagline" class="text-sm sm:text-base italic text-gold/90 mt-2 hidden"></p>
+            </div>
+            <div id="detailGenres" class="flex flex-wrap gap-2"></div>
+            <div class="pt-2 space-y-2 border-t border-white/[0.08]">
+              <h3 class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-ivory/45" data-i18n="overview_heading">Storyline</h3>
+              <p id="detailOverview" class="text-sm sm:text-[15px] text-ivory/85 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div id="tvControlsPanel" class="hidden surface-panel p-6 sm:p-8 rounded-[28px]">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div class="flex items-center gap-3">
+                <i data-lucide="tv" class="w-5 h-5 text-gold"></i>
+                <h3 class="font-display text-2xl sm:text-3xl text-ivory" data-i18n="select_season_ep">Seasons & Episodes</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <input id="episodeFilterInput" type="number" min="1" oninput="filterEpisodesGrid()"
+                  placeholder="#" class="hidden w-16 bg-[#0c0c11] text-ivory text-xs font-bold px-3 py-2 rounded-xl border border-white/15 focus:border-gold focus:outline-none text-center" />
+                <label for="seasonSelect" class="text-xs text-ivory/60 font-bold uppercase tracking-wider" data-i18n="season_label">Season:</label>
+                <select id="seasonSelect" onchange="onSeasonChange()"
+                  class="bg-[#0c0c11] text-ivory text-xs sm:text-sm font-bold px-4 py-2 rounded-xl border border-white/15 focus:border-gold focus:outline-none"></select>
+              </div>
+            </div>
+            <div id="episodesStrip" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5"></div>
+          </div>
+        </div>
+
+        <aside class="lg:col-span-4 space-y-6">
+          <div class="surface-panel p-5 rounded-[28px]">
+            <img id="detailPoster" src="" alt="" class="w-44 lg:w-full mx-auto rounded-2xl shadow-2xl border border-white/15 object-cover aspect-[2/3] mb-6" />
+            <h3 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold mb-4" data-i18n="cast_heading">Top Cast</h3>
+            <div id="detailCast" class="space-y-3 max-h-[420px] overflow-y-auto no-scrollbar"></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="mt-16">
+        <h3 class="font-display text-3xl sm:text-4xl text-ivory mb-5" data-i18n="more_like_this">More Like This</h3>
+        <div id="similarRow" class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="mt-20 border-t border-white/[0.07]">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="brand-badge !w-8 !h-8 !rounded-lg">
+          <svg viewBox="0 0 24 24" class="w-3 h-3 fill-current translate-x-[1px]"><path d="M7.5 4.9 19 12 7.5 19.1V4.9Z"/></svg>
+        </span>
+        <span class="text-sm font-black tracking-[0.16em] text-ivory">CINE<span class="text-gold">VEX</span></span>
+        <span class="text-xs text-ivory/40" data-i18n="footer_tagline">Prestige Cinema Edition</span>
+      </div>
+      <p class="text-[11px] text-ivory/40" data-i18n="footer_credit">Metadata & artwork via TMDB · Multi-server streaming</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ===================== MOBILE BOTTOM DOCK ===================== -->
+<nav id="mobileDock" class="lg:hidden grid grid-cols-5 p-1.5" aria-label="Mobile navigation">
+  <button onclick="navigateHome()" data-nav="home" class="dock-btn active-tab">
+    <i data-lucide="home" class="w-4 h-4"></i><span data-i18n="nav_home">Home</span>
+  </button>
+  <button onclick="openSearchOverlay()" class="dock-btn">
+    <i data-lucide="search" class="w-4 h-4"></i><span data-i18n="nav_search">Search</span>
+  </button>
+  <button onclick="openWatchlistView()" data-nav="watchlist" class="dock-btn">
+    <i data-lucide="bookmark" class="w-4 h-4"></i><span data-i18n="my_list_short">Saved</span>
+  </button>
+  <button onclick="openCollection('trending_movies', 'Trending Movies', 'أفلام رائجة الآن')" data-nav="trending_movies" class="dock-btn">
+    <i data-lucide="film" class="w-4 h-4"></i><span data-i18n="filter_movies">Movies</span>
+  </button>
+  <button onclick="openStudioSheet()" class="dock-btn">
+    <i data-lucide="layout-grid" class="w-4 h-4"></i><span data-i18n="studios_short">Studios</span>
+  </button>
+</nav>
+
+<!-- ===================== TOAST ===================== -->
+<div id="toastBox" class="fixed bottom-24 lg:bottom-6 ltr:right-6 rtl:left-6 z-[99] pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+  <div class="px-4 py-3 rounded-2xl bg-[#08080b]/98 backdrop-blur-xl border border-gold/45 text-ivory text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2.5">
+    <i data-lucide="sparkles" class="w-4 h-4 text-gold shrink-0"></i>
+    <span id="toastMessage"></span>
+  </div>
+</div>
+
+<script>
+/* ===================== CONFIG & STATE ===================== */
+const TMDB_API_KEY = "cd3b6423942bf33152a794b67db18bbb";
+const TMDB = "https://api.themoviedb.org/3";
+const IMG_POSTER = "https://image.tmdb.org/t/p/w500";
+const IMG_BACKDROP = "https://image.tmdb.org/t/p/original";
+const IMG_THUMB = "https://image.tmdb.org/t/p/w500";
+const IMG_PROFILE = "https://image.tmdb.org/t/p/w185";
+
+const NO_POSTER = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 750"><rect width="500" height="750" fill="#120f17"/><circle cx="250" cy="340" r="42" fill="rgba(212, 205, 194, 0.09)" stroke="rgba(212, 205, 194, 0.338)" stroke-width="2"/><polygon points="240,322 272,340 240,358" fill="#d4cdc2"/><text x="250" y="425" font-family="sans-serif" font-size="22" font-weight="800" letter-spacing="4" fill="rgba(250,246,239,0.65)" text-anchor="middle">CINEVEX</text></svg>`
+);
+const NO_CAST = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 185 185"><rect width="185" height="185" fill="#1a1622"/><circle cx="92.5" cy="70" r="30" fill="#352d42"/><path d="M35 170c0-32 25-54 57.5-54S150 138 150 170" fill="#352d42"/></svg>`
+);
+
+const safeGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const safeJSON = (r, d) => { try { return JSON.parse(r || '') || d; } catch { return d; } };
+
+const SERVER_ORDER = ['stellar', 'bingeapi', 'videasy', 'vidsrc', 'multiembed'];
+const SERVER_LABELS = {
+  stellar: '★ Stellar 4K (Default)',
+  bingeapi: 'BingeAPI 4K',
+  videasy: 'Videasy HD',
+  vidsrc: 'VidSrc Pro',
+  multiembed: 'MultiEmbed'
+};
+
+const GENRES = [
+  { id: 28, en: 'Action', ar: 'أكشن' },
+  { id: 878, en: 'Sci-Fi', ar: 'خيال علمي' },
+  { id: 53, en: 'Thriller', ar: 'إثارة' },
+  { id: 18, en: 'Drama', ar: 'دراما' },
+  { id: 35, en: 'Comedy', ar: 'كوميديا' },
+  { id: 80, en: 'Crime', ar: 'جريمة' },
+  { id: 27, en: 'Horror', ar: 'رعب' },
+  { id: 16, en: 'Animation', ar: 'أنيميشن' }
+];
+
+const state = {
+  lang: safeGet('cinevex_lang', 'en-US'),
+  currentView: 'home',
+  previousView: 'home',
+  heroSlides: [],
+  heroActiveIdx: 0,
+  heroTrailerMuted: true,
+  heroToken: 0,
+  activeGenre: 28,
+  col: { key: 'top_rated_all', titleEn: '', titleAr: '', filter: 'all', page: 1, items: [], query: '' },
+  player: { id: null, type: 'movie', season: 1, episode: 1, server: 'stellar', seasonsData: [], meta: null },
+  watchProgress: safeJSON(safeGet('cinevex_progress', '{}'), {}),
+  watchlist: safeJSON(safeGet('cinevex_watchlist', '{}'), {}),
+  ql: { item: null, trailerKey: null, showingTrailer: false }
+};
+
+const I18N = {
+  'en-US': {
+    nav_home:'Home', nav_search:'Search', my_list:'My List', my_list_short:'Saved',
+    add_my_list:'Add to List', saved_in_list:'In My List',
+    added_watchlist:'Saved to My List', removed_watchlist:'Removed from My List',
+    watchlist_empty:'Your list is empty. Tap the bookmark icon on any title to save it here.',
+    search_placeholder:'Search movies & TV...', search_trigger:'Search...',
+    spotlight_hint:'Start typing to discover movies & TV series instantly, or press Enter for full results.',
+    surprise_me:'Surprise Me', more_info:'Trailer & Info', watch_trailer:'Play Trailer', hide_trailer:'Show Backdrop',
+    edition_label:'Prestige Cinema Edition', watch_now:'Watch Now',
+    unmute_trailer:'Unmute', mute_trailer:'Mute', hero_trending:'Featured Today',
+    chapters_label:'Now Showing', hub_top_rated:'Top Rated', hub_movies:'Movies', hub_tv:'TV Shows',
+    back_home:'Back to Home', collection_sub:'Click any title to stream immediately',
+    filter_all:'All', filter_movies:'Movies', filter_tv:'TV Shows', load_more:'Load More Titles',
+    back_browse:'Back to Browse', servers_label:'Servers:', next_server_btn:'Next Server ↻',
+    select_season_ep:'Seasons & Episodes', season_label:'Season', overview_heading:'Storyline',
+    cast_heading:'Top Cast', more_like_this:'More Like This', see_all:'Explore All',
+    movie_badge:'Movie', tv_badge:'Series', ep_short:'EP', lang_btn:'العربية',
+    lang_switched:'Switched to English', no_results:'No results found',
+    no_synopsis:'No synopsis available.', titles_count:'titles',
+    studios_heading:'Streaming Studios', studios_short:'Studios', studios_eyebrow:'Curated Catalogs',
+    continue_watching:'Continue Watching', resume_eyebrow:'Pick up where you left off',
+    top10_eyebrow:'This Week', top10_title:'Top 10 Trending Movies',
+    wide_eyebrow:'Widescreen Spotlight', wide_title:'Popular Series Right Now',
+    mood_eyebrow:'Browse by Mood', mood_heading:'Explore Genres',
+    editors_pick:'Editor’s Spotlight', lights_off:'Theater Mode', lights_on:'Lights On',
+    share_btn:'Share', link_copied:'Title reference copied!',
+    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Local session · Ready for sync', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In (Coming Soon)', account_soon_msg:'Account system coming soon! Your list & progress are saved locally.', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming'
+  },
+  'ar-SA': {
+    nav_home:'الرئيسية', nav_search:'بحث', my_list:'قائمتي', my_list_short:'المحفوظة',
+    add_my_list:'أضف لقائمتي', saved_in_list:'في قائمتي',
+    added_watchlist:'تمت الإضافة إلى قائمتي', removed_watchlist:'تمت الإزالة من قائمتي',
+    watchlist_empty:'قائمتك فارغة. اضغط على أيقونة الحفظ فوق أي عمل لإضافته هنا.',
+    search_placeholder:'ابحث عن فيلم أو مسلسل...', search_trigger:'ابحث...',
+    spotlight_hint:'اكتب اسم الفيلم أو المسلسل للبحث الفوري، أو اضغط Enter لعرض كل النتائج.',
+    surprise_me:'فاجئني', more_info:'تفاصيل وتريلر', watch_trailer:'تشغيل التريلر', hide_trailer:'إظهار الغلاف',
+    edition_label:'الإصدار السينمائي الفاخر', watch_now:'شاهد الآن',
+    unmute_trailer:'تشغيل الصوت', mute_trailer:'كتم الصوت', hero_trending:'اختيار اليوم',
+    chapters_label:'يُعرض الآن', hub_top_rated:'الأعلى تقييماً', hub_movies:'الأفلام', hub_tv:'المسلسلات',
+    back_home:'العودة للرئيسية', collection_sub:'اضغط على أي عمل للمشاهدة فوراً',
+    filter_all:'الكل', filter_movies:'أفلام', filter_tv:'مسلسلات', load_more:'تحميل المزيد',
+    back_browse:'العودة للتصفح', servers_label:'السيرفرات:', next_server_btn:'السيرفر التالي ↻',
+    select_season_ep:'المواسم والحلقات', season_label:'الموسم', overview_heading:'القصة',
+    cast_heading:'طاقم التمثيل', more_like_this:'أعمال مشابهة', see_all:'استكشف الكل',
+    movie_badge:'فيلم', tv_badge:'مسلسل', ep_short:'ح', lang_btn:'English',
+    lang_switched:'تم التبديل إلى العربية', no_results:'لا توجد نتائج',
+    no_synopsis:'لا يوجد وصف متاح.', titles_count:'عنوان',
+    studios_heading:'منصات البث', studios_short:'المنصات', studios_eyebrow:'مكتبات مختارة',
+    continue_watching:'متابعة المشاهدة', resume_eyebrow:'أكمل من حيث توقفت',
+    top10_eyebrow:'هذا الأسبوع', top10_title:'أفضل 10 أفلام رائجة',
+    wide_eyebrow:'عرض عريض', wide_title:'أشهر المسلسلات الآن',
+    mood_eyebrow:'حسب المزاج', mood_heading:'استكشف التصنيفات',
+    editors_pick:'اختيار المحررين', lights_off:'وضع السينما', lights_on:'تشغيل الإضاءة',
+    share_btn:'مشاركة', link_copied:'تم نسخ معلومات العمل!',
+    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'جلسة محلية · جاهز للمزامنة', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول (قريباً)', account_soon_msg:'نظام الحسابات قادم قريباً! قائمتك وتقدمك محفوظة محلياً حالياً.', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات'
+  }
+};
+const t = k => I18N[state.lang][k] || k;
+const isAr = () => state.lang === 'ar-SA';
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const icons = () => { if (window.lucide) lucide.createIcons(); };
+
+/* ===================== WATCHLIST HELPERS ===================== */
+function wlKey(type, id) { return `${type}_${id}`; }
+function isInWatchlist(type, id) { return Boolean(state.watchlist[wlKey(type, id)]); }
+function updateWatchlistBadge() {
+  const n = Object.keys(state.watchlist).length;
+  const b = document.getElementById('railWatchlistBadge');
+  if (b) { b.textContent = String(n); b.classList.toggle('hidden', n === 0); }
+}
+function toggleWatchlistItem(item) {
+  if (!item || !item.id) return false;
+  const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+  const k = wlKey(type, item.id);
+  const exists = Boolean(state.watchlist[k]);
+  if (exists) {
+    delete state.watchlist[k];
+    showToast(t('removed_watchlist'));
+  } else {
+    state.watchlist[k] = {
+      id: item.id, media_type: type,
+      title: item.title || item.name || '',
+      poster_path: item.poster_path || '',
+      backdrop_path: item.backdrop_path || '',
+      vote_average: item.vote_average || 0,
+      release_date: item.release_date || item.first_air_date || '',
+      addedAt: Date.now()
+    };
+    showToast(t('added_watchlist'));
+  }
+  safeSet('cinevex_watchlist', JSON.stringify(state.watchlist));
+  updateWatchlistBadge();
+  syncAllBookmarkButtons(type, item.id);
+  if (state.currentView === 'collection' && state.col.key === 'watchlist') renderWatchlistGrid();
+  return !exists;
+}
+function syncAllBookmarkButtons(type, id) {
+  const saved = isInWatchlist(type, id);
+  document.querySelectorAll(`[data-bm="${type}_${id}"]`).forEach(btn => btn.classList.toggle('is-saved', saved));
+  const curHero = state.heroSlides[state.heroActiveIdx];
+  if (curHero && curHero.id == id && curHero.media_type === type) {
+    document.getElementById('heroSaveBtn')?.classList.toggle('is-saved', saved);
+  }
+  if (state.player.id == id && state.player.type === type) {
+    const pb = document.getElementById('detailSaveBtn');
+    const pt = document.getElementById('detailSaveText');
+    if (pb) pb.classList.toggle('is-saved', saved);
+    if (pt) pt.textContent = saved ? t('saved_in_list') : t('add_my_list');
+  }
+  if (state.ql.item && state.ql.item.id == id && state.ql.item.media_type === type) {
+    const qb = document.getElementById('qlSaveBtn');
+    const qt = document.getElementById('qlSaveText');
+    if (qb) qb.classList.toggle('is-saved', saved);
+    if (qt) qt.textContent = saved ? t('saved_in_list') : t('add_my_list');
+  }
+}
+
+function toggleWatchlistById(ev, id, type, title, poster, backdrop, rating, date) {
+  ev.stopPropagation();
+  toggleWatchlistItem({ id, media_type: type, title, poster_path: poster, backdrop_path: backdrop, vote_average: rating, release_date: date });
+}
+
+function openWatchlistView() {
+  Object.assign(state.col, { key: 'watchlist', titleEn: 'My List', titleAr: 'قائمتي', filter: 'all', page: 1, items: [] });
+  switchView('collection');
+  setNavActive('watchlist');
+  updateCollectionHeader();
+  document.getElementById('collectionFiltersWrap').classList.add('hidden');
+  document.getElementById('loadMoreBtn').parentElement.classList.add('hidden');
+  renderWatchlistGrid();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function renderWatchlistGrid() {
+  const grid = document.getElementById('collectionGrid');
+  const countEl = document.getElementById('collectionCount');
+  const list = Object.values(state.watchlist).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  countEl.textContent = `${list.length} ${t('titles_count')}`;
+  countEl.classList.toggle('hidden', list.length === 0);
+  if (!list.length) {
+    grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-24 text-center gap-4">
+      <div class="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-gold"><i data-lucide="bookmark" class="w-7 h-7"></i></div>
+      <p class="text-sm sm:text-base text-ivory/65 max-w-md">${esc(t('watchlist_empty'))}</p>
+      <button onclick="navigateHome()" class="px-6 py-2.5 rounded-full bg-gold text-[#09070a] text-xs font-extrabold">${esc(t('back_home'))}</button>
+    </div>`;
+    icons();
+    return;
+  }
+  grid.innerHTML = list.map(i => posterCard(i, i.media_type, true)).join('');
+  icons();
+}
+
+/* ===================== TMDB HELPER ===================== */
+async function tmdb(path, params = {}) {
+  const q = new URLSearchParams({ api_key: TMDB_API_KEY, language: state.lang, ...params });
+  const res = await fetch(`${TMDB}${path}?${q.toString()}`);
+  if (!res.ok) throw new Error(`TMDB ${res.status}`);
+  return res.json();
+}
+
+/* ===================== NETWORKS & STUDIOS ===================== */
+const NETWORKS = {
+  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
+  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
+  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
+  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
+  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
+};
+
+function renderNavPills() {
+  const rail = document.getElementById('networkPillsRow');
+  const mobileGrid = document.getElementById('mobileStudiosGrid');
+  const entries = Object.entries(NETWORKS);
+  rail.innerHTML = entries.map(([k, n]) => `
+    <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')" data-nav="${k}" class="rail-btn">
+      <span class="w-2.5 h-2.5 rounded-full ${n.dot} shrink-0"></span>
+      <span class="rail-label text-xs font-bold">${esc(n.short)}</span>
+    </button>`).join('');
+  if (mobileGrid) {
+    mobileGrid.innerHTML = entries.map(([k, n]) => `
+      <button onclick="closeStudioSheet();openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
+        class="studio-tile bg-gradient-to-br ${n.grad} !p-4">
+        <span class="inline-flex items-center gap-2 text-sm font-extrabold text-ivory">
+          <span class="w-2 h-2 rounded-full ${n.dot}"></span>${esc(isAr() ? n.ar : n.short)}
+        </span>
+      </button>`).join('');
+  }
+  icons();
+}
+
+function setNavActive(key) {
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active-tab', b.dataset.nav === key));
+}
+/* ===================== SMART ACCOUNT POPOVER (FUTURE AUTH HOOK) ===================== */
+const accountPopoverEl = document.getElementById('accountPopover');
+function toggleAccountPopover(ev) {
+  ev.stopPropagation();
+  const isOpen = accountPopoverEl.classList.toggle('open');
+  if (isOpen) {
+    document.getElementById('acctSavedCount').textContent = String(Object.keys(state.watchlist).length);
+    document.getElementById('acctHistoryCount').textContent = String(Object.keys(state.watchProgress).length);
+  }
+}
+function closeAccountPopover() { accountPopoverEl.classList.remove('open'); }
+function onAccountAuthClick() { closeAccountPopover(); showToast(t('account_soon_msg')); }
+document.addEventListener('click', e => {
+  if (accountPopoverEl.classList.contains('open') && !e.target.closest('#accountPopover') && !e.target.closest('#accountAvatarBtn')) {
+    closeAccountPopover();
+  }
+});
+
+function openStudioSheet() { document.getElementById('studioSheet').classList.add('open'); }
+function closeStudioSheet() { document.getElementById('studioSheet').classList.remove('open'); }
+
+/* ===================== SURPRISE ME ===================== */
+async function surpriseMe() {
+  try {
+    const pool = state.heroSlides.length ? state.heroSlides : (await tmdb('/trending/all/week')).results || [];
+    const valid = pool.filter(x => (x.media_type === 'movie' || x.media_type === 'tv') && x.backdrop_path);
+    if (!valid.length) return;
+    const pick = valid[Math.floor(Math.random() * valid.length)];
+    openQuickLook(pick.id, pick.media_type);
+  } catch { showToast(isAr() ? 'تعذر اختيار عمل عشوائي' : 'Could not pick a title right now'); }
+}
+
+/* ===================== QUICK LOOK / TRAILER MODAL ===================== */
+const qlModal = document.getElementById('quickLookModal');
+
+async function openQuickLook(id, type = 'movie') {
+  qlModal.classList.add('open');
+  state.ql = { item: null, trailerKey: null, showingTrailer: false };
+  const frame = document.getElementById('qlTrailerFrame');
+  const toggleBtn = document.getElementById('qlTrailerToggle');
+  frame.src = 'about:blank'; frame.classList.add('hidden');
+  toggleBtn.classList.add('hidden');
+  document.getElementById('qlTitle').textContent = '...';
+  document.getElementById('qlOverview').textContent = '';
+  document.getElementById('qlGenres').innerHTML = '';
+
+  try {
+    const [data, vids] = await Promise.all([
+      tmdb(`/${type}/${id}`),
+      tmdb(`/${type}/${id}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
+    ]);
+    const item = { ...data, media_type: type };
+    state.ql.item = item;
+    document.getElementById('qlBackdrop').src = data.backdrop_path ? IMG_BACKDROP + data.backdrop_path : (data.poster_path ? IMG_POSTER + data.poster_path : NO_POSTER);
+    document.getElementById('qlTitle').textContent = data.title || data.name || '';
+    document.getElementById('qlType').textContent = type === 'tv' ? t('tv_badge') : t('movie_badge');
+    document.getElementById('qlRating').textContent = `★ ${(data.vote_average || 0).toFixed(1)}`;
+    document.getElementById('qlYear').textContent = (data.release_date || data.first_air_date || '').slice(0, 4);
+    const rt = data.runtime || (data.episode_run_time && data.episode_run_time[0]);
+    const rtEl = document.getElementById('qlRuntime');
+    rtEl.textContent = rt ? (isAr() ? `${rt} د` : `${rt} min`) : '';
+    rtEl.classList.toggle('hidden', !rt);
+    let ov = data.overview;
+    if (!ov && isAr()) { try { ov = (await tmdb(`/${type}/${id}`, { language: 'en-US' })).overview; } catch {} }
+    document.getElementById('qlOverview').textContent = ov || t('no_synopsis');
+    document.getElementById('qlGenres').innerHTML = (data.genres || []).slice(0, 4).map(g =>
+      `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80 border border-white/10">${esc(g.name)}</span>`).join('');
+    document.getElementById('qlWatchBtn').onclick = () => { closeQuickLook(); openPlayer(id, type, 1, 1); };
+    document.getElementById('qlSaveBtn').onclick = () => toggleWatchlistItem(item);
+    syncAllBookmarkButtons(type, id);
+
+    const yt = (vids.results || []).filter(x => x.site === 'YouTube');
+    const tr = yt.find(x => x.type === 'Trailer') || yt.find(x => x.type === 'Teaser') || yt[0];
+    if (tr) {
+      state.ql.trailerKey = tr.key;
+      toggleBtn.classList.remove('hidden');
+      toggleBtn.classList.add('inline-flex');
+      document.getElementById('qlTrailerToggleText').textContent = t('watch_trailer');
+    }
+    icons();
+  } catch (err) {
+    console.error(err);
+    closeQuickLook();
+  }
+}
+
+function toggleQuickLookTrailer() {
+  if (!state.ql.trailerKey) return;
+  const frame = document.getElementById('qlTrailerFrame');
+  state.ql.showingTrailer = !state.ql.showingTrailer;
+  if (state.ql.showingTrailer) {
+    frame.src = `https://www.youtube.com/embed/${state.ql.trailerKey}?autoplay=1&rel=0&modestbranding=1`;
+    frame.classList.remove('hidden');
+    document.getElementById('qlTrailerToggleText').textContent = t('hide_trailer');
+  } else {
+    frame.src = 'about:blank';
+    frame.classList.add('hidden');
+    document.getElementById('qlTrailerToggleText').textContent = t('watch_trailer');
+  }
+}
+
+function closeQuickLook() {
+  qlModal.classList.remove('open');
+  const frame = document.getElementById('qlTrailerFrame');
+  frame.src = 'about:blank'; frame.classList.add('hidden');
+  state.ql.showingTrailer = false;
+}
+
+/* ===================== SPOTLIGHT SEARCH OVERLAY ===================== */
+const searchOverlayEl = document.getElementById('searchOverlay');
+const searchInputEl = document.getElementById('searchInput');
+const spotlightResultsEl = document.getElementById('spotlightResults');
+
+function openSearchOverlay() {
+  searchOverlayEl.classList.add('open');
+  setTimeout(() => searchInputEl.focus(), 60);
+}
+function closeSearchOverlay() { searchOverlayEl.classList.remove('open'); }
+
+let searchTimer = null;
+searchInputEl.addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if (!q) {
+    spotlightResultsEl.innerHTML = `<p class="text-xs text-ivory/45 text-center py-8">${esc(t('spotlight_hint'))}</p>`;
+    return;
+  }
+  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${Array.from({length:6}, () => `<div class="skeleton h-28 rounded-xl"></div>`).join('')}</div>`;
+  searchTimer = setTimeout(async () => {
+    try {
+      const d = await tmdb('/search/multi', { query: q, include_adult: 'false' });
+      const items = (d.results || []).filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 6);
+      if (!items.length) {
+        spotlightResultsEl.innerHTML = `<p class="text-sm text-ivory/60 text-center py-10">${esc(t('no_results'))}</p>`;
+        return;
+      }
+      spotlightResultsEl.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          ${items.map(it => {
+            const tp = it.media_type, tt = esc(it.title || it.name || '');
+            const yr = (it.release_date || it.first_air_date || '').slice(0, 4);
+            return `<button onclick="closeSearchOverlay();openPlayer(${it.id},'${tp}',1,1)"
+              class="group flex items-center gap-3 p-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.07] text-start transition-all">
+              <img src="${IMG_POSTER}${it.poster_path}" class="w-12 aspect-[2/3] rounded-lg object-cover shrink-0" alt="" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-ivory truncate group-hover:text-gold transition-colors">${tt}</p>
+                <p class="text-[10px] text-ivory/50 mt-0.5">${tp === 'tv' ? t('tv_badge') : t('movie_badge')}${yr ? ` · ${yr}` : ''}</p>
+                ${it.vote_average ? `<p class="text-[10px] font-bold text-gold mt-1">★ ${it.vote_average.toFixed(1)}</p>` : ''}
+              </div>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="mt-4 flex justify-center">
+          <button onclick="submitFullSearch()" class="px-5 py-2 rounded-full bg-gold text-[#09070a] text-xs font-extrabold hover:bg-goldSoft transition-colors">${esc(t('see_all'))} →</button>
+        </div>`;
+    } catch {
+      spotlightResultsEl.innerHTML = `<p class="text-xs text-ivory/50 text-center py-8">${esc(t('no_results'))}</p>`;
+    }
+  }, 320);
+});
+searchInputEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitFullSearch(); } });
+
+async function submitFullSearch() {
+  const q = searchInputEl.value.trim();
+  if (!q) return;
+  closeSearchOverlay();
+  Object.assign(state.col, { key: 'search', query: q, titleEn: `Search: ${q}`, titleAr: `نتائج البحث: ${q}`, filter: 'all', page: 1, items: [] });
+  document.getElementById('collectionFiltersWrap').classList.remove('hidden');
+  switchView('collection');
+  setNavActive(null);
+  updateCollectionHeader();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  await fetchCollectionPage(1, true);
+}
+
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+    e.preventDefault(); openSearchOverlay();
+  } else if (state.currentView === 'home' && !qlModal.classList.contains('open') && !searchOverlayEl.classList.contains('open') && tag !== 'input' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && state.heroSlides.length > 1) {
+    const dir = (e.key === 'ArrowRight' ? 1 : -1) * (isAr() ? -1 : 1);
+    setHero((state.heroActiveIdx + dir + state.heroSlides.length) % state.heroSlides.length);
+  } else if (e.key === 'Escape') {
+    if (accountPopoverEl.classList.contains('open')) closeAccountPopover();
+    else if (qlModal.classList.contains('open')) closeQuickLook();
+    else if (searchOverlayEl.classList.contains('open')) closeSearchOverlay();
+    else if (document.getElementById('studioSheet').classList.contains('open')) closeStudioSheet();
+    else if (document.body.classList.contains('lights-off')) toggleLightsOff();
+    else if (state.currentView === 'player') closePlayer();
+  }
+});
+
+/* ===================== COLLECTIONS ===================== */
+async function fetchItems(key, media, page) {
+  let path, params = { page };
+  if (key === 'top_rated_all') path = `/${media}/top_rated`;
+  else if (key === 'trending_movies') { if (media === 'tv') return []; path = '/trending/movie/week'; }
+  else if (key === 'trending_tv') { if (media === 'movie') return []; path = '/trending/tv/week'; }
+  else if (NETWORKS[key]) {
+    path = `/discover/${media}`;
+    params.sort_by = 'popularity.desc';
+    if (media === 'tv') params.with_networks = NETWORKS[key].tv;
+    else { params.with_watch_providers = NETWORKS[key].provider; params.watch_region = 'US'; }
+  } else return [];
+  const d = await tmdb(path, params);
+  return (d.results || []).map(r => ({ ...r, media_type: media }));
+}
+
+async function fetchCollectionPage(page, reset = false) {
+  const c = state.col;
+  const grid = document.getElementById('collectionGrid');
+  const btn = document.getElementById('loadMoreBtn');
+  const countEl = document.getElementById('collectionCount');
+  if (reset) {
+    grid.innerHTML = Array.from({length:12}, () => `<div class="skeleton aspect-[2/3] rounded-[15px]"></div>`).join('');
+    countEl.classList.add('hidden');
+  }
+  try {
+    let items = [];
+    if (c.key === 'search') {
+      const d = await tmdb('/search/multi', { query: c.query, page, include_adult: 'false' });
+      items = (d.results || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv');
+      if (c.filter !== 'all') items = items.filter(r => r.media_type === c.filter);
+    } else if (c.filter === 'all') {
+      const [m, tv] = await Promise.all([fetchItems(c.key, 'movie', page), fetchItems(c.key, 'tv', page)]);
+      items = [...m, ...tv].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+    } else items = await fetchItems(c.key, c.filter, page);
+    items = items.filter(i => i.poster_path);
+    c.page = page;
+    c.items = reset ? items : c.items.concat(items);
+    if (reset) grid.innerHTML = '';
+    grid.insertAdjacentHTML('beforeend', items.map(i => posterCard(i, i.media_type, true)).join(''));
+    if (c.items.length) { countEl.textContent = `${c.items.length} ${t('titles_count')}`; countEl.classList.remove('hidden'); }
+    if (reset && !items.length) grid.innerHTML = `<p class="col-span-full text-center text-ivory/50 py-20">${esc(t('no_results'))}</p>`;
+    btn.parentElement.classList.toggle('hidden', !items.length);
+    icons();
+  } catch (err) {
+    console.error(err);
+    showToast(isAr() ? 'تعذر تحميل البيانات' : 'Failed to load data');
+  }
+}
+
+function updateCollectionHeader() {
+  const c = state.col;
+  document.getElementById('collectionTitle').textContent = isAr() ? c.titleAr : c.titleEn;
+  document.querySelectorAll('.col-filter-btn').forEach(b => {
+    const on = b.dataset.colFilter === c.filter;
+    b.className = 'col-filter-btn px-4 py-2 rounded-xl text-xs transition-all ' + (on
+      ? 'font-extrabold bg-gold text-[#09070a]'
+      : 'font-semibold text-ivory/70 hover:text-ivory');
+  });
+}
+
+async function openCollection(key, titleEn, titleAr) {
+  const filter = key === 'trending_movies' ? 'movie' : key === 'trending_tv' ? 'tv' : 'all';
+  Object.assign(state.col, { key, titleEn, titleAr, filter, page: 1, items: [] });
+  document.getElementById('collectionFiltersWrap').classList.remove('hidden');
+  switchView('collection');
+  setNavActive(key);
+  updateCollectionHeader();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  await fetchCollectionPage(1, true);
+}
+async function filterCollectionMedia(f) { state.col.filter = f; updateCollectionHeader(); await fetchCollectionPage(1, true); }
+async function loadMoreCollection() { await fetchCollectionPage(state.col.page + 1, false); }
+
+/* ===================== CARD COMPONENTS ===================== */
+function posterCard(item, fallbackType = 'movie', grid = false) {
+  const type = item.media_type || (item.first_air_date ? 'tv' : fallbackType);
+  const title = item.title || item.name || '';
+  const titleEsc = esc(title);
+  const safeTitleArg = titleEsc.replace(/'/g, "\\'");
+  const poster = item.poster_path || '';
+  const backdrop = item.backdrop_path || '';
+  const src = poster ? IMG_POSTER + poster : NO_POSTER;
+  const yr = (item.release_date || item.first_air_date || '').slice(0, 4);
+  const rt = item.vote_average ? Number(item.vote_average).toFixed(1) : '';
+  const saved = isInWatchlist(type, item.id);
+  const size = grid ? 'w-full' : 'shrink-0 w-36 sm:w-44 md:w-48';
+  return `
+    <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${titleEsc}"
+      class="poster-card ${size} aspect-[2/3]">
+      <img src="${src}" alt="${titleEsc}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
+           onerror="this.onerror=null;this.src='${NO_POSTER}'" />
+      <div class="poster-overlay">
+        <div class="flex items-center justify-end gap-1.5">
+          <button onclick="event.stopPropagation();openQuickLook(${item.id},'${type}')" class="card-action-btn" title="${esc(t('more_info'))}">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </button>
+          <button data-bm="${type}_${item.id}" onclick="toggleWatchlistById(event,${item.id},'${type}','${safeTitleArg}','${esc(poster)}','${esc(backdrop)}',${Number(item.vote_average)||0},'${yr}')"
+            class="card-action-btn ${saved ? 'is-saved' : ''}" title="${esc(t('add_my_list'))}">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>
+          </button>
+        </div>
+        <div>
+          <p class="text-xs font-extrabold text-ivory leading-snug line-clamp-2">${titleEsc}</p>
+          <p class="text-[10px] font-semibold text-gold mt-1">${rt ? `★ ${rt}` : ''}${yr ? ` · ${yr}` : ''}</p>
+        </div>
+      </div>
+    </div>`;
+}
+
+function wideCard(item, fallbackType = 'tv') {
+  const type = item.media_type || (item.first_air_date ? 'tv' : fallbackType);
+  const title = esc(item.title || item.name || '');
+  const src = item.backdrop_path ? IMG_THUMB + item.backdrop_path : (item.poster_path ? IMG_POSTER + item.poster_path : NO_POSTER);
+  const yr = (item.release_date || item.first_air_date || '').slice(0, 4);
+  const rt = item.vote_average ? item.vote_average.toFixed(1) : '';
+  return `
+    <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${title}"
+      class="wide-card shrink-0 w-72 sm:w-80 lg:w-[348px] aspect-[16/9]">
+      <img src="${src}" alt="${title}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
+           onerror="this.onerror=null;this.src='${NO_POSTER}'" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#020203]/98 via-[#020203]/40 to-transparent flex flex-col justify-end p-4">
+        <div class="flex items-end justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm sm:text-base font-extrabold text-ivory truncate">${title}</p>
+            <p class="text-[11px] font-semibold text-ivory/65 mt-0.5">${type === 'tv' ? t('tv_badge') : t('movie_badge')}${yr ? ` · ${yr}` : ''}${rt ? ` · <span class="text-gold">★ ${rt}</span>` : ''}</p>
+          </div>
+          <span class="w-9 h-9 rounded-full bg-ivory text-[#09070a] flex items-center justify-center shrink-0 shadow-lg">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current translate-x-[1px]"><path d="M7.5 4.9 19 12 7.5 19.1V4.9Z"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ===================== CONTINUE WATCHING ===================== */
+function removeContinueItem(ev, key) {
+  ev.stopPropagation();
+  delete state.watchProgress[key];
+  safeSet('cinevex_progress', JSON.stringify(state.watchProgress));
+  renderContinueWatching();
+}
+function clearContinueWatching() {
+  state.watchProgress = {};
+  safeSet('cinevex_progress', '{}');
+  renderContinueWatching();
+}
+
+function renderContinueWatching() {
+  const sec = document.getElementById('continueWatchingSection');
+  const row = document.getElementById('continueWatchingRow');
+  const entries = Object.entries(state.watchProgress)
+    .filter(([, v]) => v && v.title && v.timestamp > 5)
+    .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))
+    .slice(0, 10);
+  if (!entries.length) { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+  row.innerHTML = entries.map(([key, v]) => {
+    const [type, id] = key.split('_');
+    const pct = v.duration > 0 ? Math.min(100, Math.max(6, Math.round((v.timestamp / v.duration) * 100))) : 28;
+    const src = v.backdrop_path ? IMG_THUMB + v.backdrop_path : (v.poster_path ? IMG_POSTER + v.poster_path : NO_POSTER);
+    return `
+      <div onclick="openPlayer(${id}, '${type}', ${v.season || 1}, ${v.episode || 1})"
+        class="group wide-card shrink-0 w-72 sm:w-80 aspect-[16/9]">
+        <img src="${src}" alt="${esc(v.title)}" class="w-full h-full object-cover" />
+        <button onclick="removeContinueItem(event,'${key}')" aria-label="Remove"
+          class="absolute top-2.5 ltr:right-2.5 rtl:left-2.5 w-7 h-7 rounded-full bg-black/70 text-ivory/80 hover:bg-rose-600 hover:text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all text-xs">×</button>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#020203]/98 via-[#020203]/38 to-transparent flex flex-col justify-end p-4 pointer-events-none">
+          <p class="text-sm font-extrabold text-ivory truncate">${esc(v.title)}</p>
+          <p class="text-[11px] text-gold font-bold mt-0.5">${type === 'tv' ? `S${v.season || 1} E${v.episode || 1}` : t('movie_badge')} · ${Math.floor(v.timestamp/60)}m</p>
+        </div>
+        <div class="absolute inset-x-0 bottom-0 h-1 bg-white/15">
+          <div class="h-full bg-gold" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ===================== GENRE EXPLORER ===================== */
+function renderGenreChips() {
+  document.getElementById('genreChipsRow').innerHTML = GENRES.map(g => `
+    <button onclick="selectGenre(${g.id})" class="genre-chip ${state.activeGenre === g.id ? 'active' : ''}">${esc(isAr() ? g.ar : g.en)}</button>`).join('');
+}
+async function selectGenre(id) {
+  state.activeGenre = id;
+  renderGenreChips();
+  const track = document.getElementById('genreRowTrack');
+  track.innerHTML = Array.from({length:6}, () => `<div class="skeleton shrink-0 w-36 sm:w-44 md:w-48 aspect-[2/3] rounded-[15px]"></div>`).join('');
+  try {
+    const d = await tmdb('/discover/movie', { with_genres: id, sort_by: 'popularity.desc' });
+    const items = (d.results || []).filter(x => x.poster_path).slice(0, 16);
+    track.innerHTML = items.map(it => posterCard(it, 'movie')).join('');
+  } catch { track.innerHTML = ''; }
+}
+
+/* ===================== HOME VIEW ===================== */
+const chevL = '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+const chevR = '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+const rowBtn = 'row-btn hidden md:flex absolute top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full items-center justify-center opacity-0 group-hover/row:opacity-100';
+
+async function loadHomeView() {
+  renderContinueWatching();
+  renderGenreChips();
+  selectGenre(state.activeGenre);
+  loadHero();
+  const container = document.getElementById('carouselsContainer');
+  container.innerHTML = `<div class="skeleton h-64 rounded-3xl"></div><div class="skeleton h-52 rounded-3xl"></div>`;
+
+  const [trendM, trendTV, topM, topTV, ...netRes] = await Promise.all([
+    tmdb('/trending/movie/week').then(d => d.results || []).catch(() => []),
+    tmdb('/trending/tv/week').then(d => d.results || []).catch(() => []),
+    tmdb('/movie/top_rated').then(d => d.results || []).catch(() => []),
+    tmdb('/tv/top_rated').then(d => d.results || []).catch(() => []),
+    ...Object.values(NETWORKS).map(n =>
+      tmdb('/discover/tv', { sort_by: 'popularity.desc', with_networks: n.tv }).then(d => d.results || []).catch(() => [])
+    )
+  ]);
+
+  const sections = [];
+
+  // 1) TOP 10 RANKED MOVIES
+  const top10 = trendM.filter(x => x.poster_path).slice(0, 10);
+  if (top10.length) {
+    sections.push(`
+      <div class="reveal">
+        <div class="flex items-end justify-between mb-5">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-gold mb-1">${esc(t('top10_eyebrow'))}</p>
+            <h2 class="font-display text-3xl sm:text-5xl text-ivory">${esc(t('top10_title'))}</h2>
+          </div>
+          <button onclick="openCollection('trending_movies', 'Trending Movies', 'أفلام رائجة الآن')" class="text-xs font-bold text-gold hover:text-goldSoft transition-colors">${esc(t('see_all'))} →</button>
+        </div>
+        <div class="relative group/row">
+          <button onclick="scrollRow(this, -1)" class="${rowBtn} left-2" aria-label="Previous">${chevL}</button>
+          <div class="row-track flex items-end gap-5 sm:gap-7 overflow-x-auto no-scrollbar drag-scroll">
+            ${top10.map((it, idx) => `<div class="rank-item"><span class="rank-num">${idx + 1}</span>${posterCard(it, 'movie')}</div>`).join('')}
+          </div>
+          <button onclick="scrollRow(this, 1)" class="${rowBtn} right-2" aria-label="Next">${chevR}</button>
+        </div>
+      </div>`);
+  }
+
+  // 2) MID-PAGE EDITOR'S SPOTLIGHT BANNER
+  const pick = topM.find(x => x.backdrop_path) || trendM.find(x => x.backdrop_path);
+  if (pick) {
+    const pTitle = esc(pick.title || pick.name || '');
+    const pOv = esc(pick.overview || '');
+    const pYear = (pick.release_date || '').slice(0, 4);
+    const pSaved = isInWatchlist('movie', pick.id);
+    sections.push(`
+      <div class="reveal spotlight-banner grid grid-cols-1 lg:grid-cols-12 items-center">
+        <div class="lg:col-span-7 relative aspect-[16/9] lg:aspect-auto lg:h-[360px] overflow-hidden">
+          <img src="${IMG_BACKDROP}${pick.backdrop_path}" alt="${pTitle}" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#050507] via-[#050507]/45 to-transparent"></div>
+        </div>
+        <div class="lg:col-span-5 p-6 sm:p-10 space-y-4">
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.22em] text-gold">★ ${esc(t('editors_pick'))}</span>
+          <h3 class="font-display text-4xl sm:text-5xl text-ivory leading-[1.02]">${pTitle}</h3>
+          <p class="text-xs sm:text-sm text-ivory/70 line-clamp-3 leading-relaxed">${pOv}</p>
+          <p class="text-xs font-bold text-gold">${pYear} · ★ ${(pick.vote_average || 0).toFixed(1)}</p>
+          <div class="pt-2 flex flex-wrap items-center gap-3">
+            <button onclick="openPlayer(${pick.id},'movie',1,1)" class="cta-ivory px-6 py-3 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>${esc(t('watch_now'))}
+            </button>
+            <button data-bm="movie_${pick.id}" onclick="toggleWatchlistById(event,${pick.id},'movie','${pTitle.replace(/'/g,"\\'")}','${esc(pick.poster_path||'')}','${esc(pick.backdrop_path||'')}',${Number(pick.vote_average)||0},'${pYear}')"
+              class="cta-outline ${pSaved ? 'is-saved' : ''} px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold inline-flex items-center gap-2">
+              <i data-lucide="bookmark" class="w-4 h-4"></i>${esc(t('add_my_list'))}
+            </button>
+          </div>
+        </div>
+      </div>`);
+  }
+
+  // 3) WIDESCREEN 16:9 TV SPOTLIGHT
+  const wideTV = trendTV.filter(x => x.backdrop_path || x.poster_path).slice(0, 14);
+  if (wideTV.length) {
+    sections.push(`
+      <div class="reveal">
+        <div class="flex items-end justify-between mb-5">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-gold mb-1">${esc(t('wide_eyebrow'))}</p>
+            <h2 class="font-display text-3xl sm:text-5xl text-ivory">${esc(t('wide_title'))}</h2>
+          </div>
+          <button onclick="openCollection('trending_tv', 'Popular TV Shows', 'مسلسلات رائجة')" class="text-xs font-bold text-gold hover:text-goldSoft transition-colors">${esc(t('see_all'))} →</button>
+        </div>
+        <div class="relative group/row">
+          <button onclick="scrollRow(this, -1)" class="${rowBtn} left-2" aria-label="Previous">${chevL}</button>
+          <div class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll">
+            ${wideTV.map(it => wideCard(it, 'tv')).join('')}
+          </div>
+          <button onclick="scrollRow(this, 1)" class="${rowBtn} right-2" aria-label="Next">${chevR}</button>
+        </div>
+      </div>`);
+  }
+
+  // 4) STUDIO PORTAL BENTO
+  sections.push(`
+    <div class="reveal">
+      <div class="mb-5">
+        <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-gold mb-1">${esc(t('studios_eyebrow'))}</p>
+        <h2 class="font-display text-3xl sm:text-5xl text-ivory">${esc(t('studios_heading'))}</h2>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+        ${Object.entries(NETWORKS).map(([k, n]) => `
+          <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
+            class="studio-tile bg-gradient-to-br ${n.grad} min-h-[112px] flex flex-col justify-between">
+            <span class="w-2.5 h-2.5 rounded-full ${n.dot}"></span>
+            <div>
+              <p class="text-base sm:text-lg font-black text-ivory tracking-tight">${esc(isAr() ? n.ar : n.short)}</p>
+              <p class="text-[10px] font-bold uppercase tracking-widest ${n.accent} mt-0.5">${esc(t('see_all'))} →</p>
+            </div>
+          </button>`).join('')}
+      </div>
+    </div>`);
+
+  // 5) CRITICALLY ACCLAIMED + NETWORK SHELVES
+  const extraRows = [
+    { en:'Top Rated Movies', ar:'أفضل الأفلام تقييماً', items: topM, type:'movie', col:'top_rated_all', wide:false },
+    { en:'Top Rated TV',     ar:'أفضل المسلسلات تقييماً', items: topTV, type:'tv', col:'top_rated_all', wide:true },
+    ...Object.entries(NETWORKS).map(([k, n], idx) => ({
+      en: n.en, ar: n.ar, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
+    }))
+  ];
+  extraRows.forEach(r => {
+    const list = r.items.filter(x => x.poster_path).slice(0, 18);
+    if (!list.length) return;
+    sections.push(`
+      <div class="reveal">
+        <div class="flex items-end justify-between mb-5">
+          <h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>
+          <button onclick="openCollection('${r.col}', '${esc(r.en)}', '${esc(r.ar)}')" class="text-xs font-bold text-gold hover:text-goldSoft transition-colors">${esc(t('see_all'))} →</button>
+        </div>
+        <div class="relative group/row">
+          <button onclick="scrollRow(this, -1)" class="${rowBtn} left-2" aria-label="Previous">${chevL}</button>
+          <div class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll">
+            ${list.map(it => r.wide ? wideCard(it, r.type) : posterCard(it, r.type)).join('')}
+          </div>
+          <button onclick="scrollRow(this, 1)" class="${rowBtn} right-2" aria-label="Next">${chevR}</button>
+        </div>
+      </div>`);
+  });
+
+  container.innerHTML = sections.join('');
+  icons();
+  observeReveals();
+  applyScroll();
+}
+
+async function loadHero() {
+  try {
+    const d = await tmdb('/trending/all/day');
+    state.heroSlides = (d.results || [])
+      .filter(x => (x.media_type === 'movie' || x.media_type === 'tv') && x.backdrop_path).slice(0, 5);
+    const strip = document.getElementById('heroSelectorStrip');
+    strip.innerHTML = state.heroSlides.map((s, i) => `
+      <button onclick="setHero(${i})" data-hero="${i}" class="chapter-btn shrink-0 w-44 lg:w-full">
+        <span class="chapter-num">0${i + 1}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-xs font-bold text-ivory truncate">${esc(s.title || s.name || '')}</span>
+          <span class="block text-[10px] text-ivory/50">${s.media_type === 'tv' ? t('tv_badge') : t('movie_badge')} · ★ ${(s.vote_average || 0).toFixed(1)}</span>
+        </span>
+        <span class="chapter-progress"></span>
+      </button>`).join('');
+    if (state.heroSlides.length) setHero(0);
+  } catch (err) { console.error('Hero failed', err); }
+}
+
+async function setHero(idx) {
+  const s = state.heroSlides[idx];
+  if (!s) return;
+  state.heroActiveIdx = idx;
+  const token = ++state.heroToken;
+  const btns = [...document.querySelectorAll('.chapter-btn')];
+  btns.forEach(b => b.classList.remove('active'));
+  void document.body.offsetWidth;
+  btns.forEach(b => b.classList.toggle('active', +b.dataset.hero === idx));
+  scheduleHeroNext();
+
+  const type = s.media_type;
+  const bd = document.getElementById('heroBackdrop');
+  bd.style.opacity = 0; bd.classList.remove('is-loaded');
+  bd.src = IMG_BACKDROP + s.backdrop_path;
+  bd.onload = () => { bd.style.opacity = 1; bd.classList.add('is-loaded'); };
+
+  document.getElementById('heroTitle').textContent = s.title || s.name || '';
+  document.getElementById('heroMediaTag').textContent = type === 'tv' ? t('tv_badge') : t('movie_badge');
+  document.getElementById('heroRating').textContent = `★ ${(s.vote_average || 0).toFixed(1)}`;
+  document.getElementById('heroYear').textContent = (s.release_date || s.first_air_date || '').slice(0, 4);
+  document.getElementById('heroOverview').textContent = s.overview || '';
+  document.getElementById('heroWatchBtn').onclick = () => openPlayer(s.id, type, 1, 1);
+  document.getElementById('heroInfoBtn').onclick = () => openQuickLook(s.id, type);
+  const saveBtn = document.getElementById('heroSaveBtn');
+  saveBtn.onclick = () => toggleWatchlistItem(s);
+  saveBtn.classList.toggle('is-saved', isInWatchlist(type, s.id));
+
+  if (!s.overview && isAr()) {
+    try { const en = await tmdb(`/${type}/${s.id}`, { language: 'en-US' }); if (token === state.heroToken) document.getElementById('heroOverview').textContent = en.overview || ''; } catch {}
+  }
+
+  const frame = document.getElementById('heroTrailerIframe');
+  const box = document.getElementById('heroTrailerContainer');
+  box.classList.add('opacity-0'); frame.src = 'about:blank';
+  try {
+    const v = await tmdb(`/${type}/${s.id}/videos`, { language: 'en-US' });
+    if (token !== state.heroToken) return;
+    const vids = (v.results || []).filter(x => x.site === 'YouTube');
+    const tr = vids.find(x => x.type === 'Trailer') || vids.find(x => x.type === 'Teaser') || vids[0];
+    if (tr) {
+      state.heroTrailerMuted = true; updateMuteUI();
+      frame.src = `https://www.youtube.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${tr.key}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&disablekb=1&iv_load_policy=3&fs=0`;
+      frame.onload = () => { setTimeout(() => box.classList.remove('opacity-0'), 1200); state.heroPlaying = true; applyScroll(); };
+    }
+  } catch {}
+}
+
+function toggleHeroTrailerMute() {
+  const frame = document.getElementById('heroTrailerIframe');
+  state.heroTrailerMuted = !state.heroTrailerMuted;
+  try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: state.heroTrailerMuted ? 'mute' : 'unMute', args: '' }), '*'); } catch {}
+  updateMuteUI();
+}
+function updateMuteUI() {
+  const btn = document.getElementById('heroMuteBtn');
+  if (!btn) return;
+  btn.title = state.heroTrailerMuted ? t('unmute_trailer') : t('mute_trailer');
+  const old = btn.querySelector('svg, i');
+  if (old) old.outerHTML = `<i data-lucide="${state.heroTrailerMuted ? 'volume-x' : 'volume-2'}" class="w-5 h-5 text-gold"></i>`;
+  icons();
+}
+
+/* ===================== PLAYER (LIGHTS-OFF, SHARE, EPISODE FILTER, 5 SERVERS) ===================== */
+let serverWatchdogTimer = null;
+let currentIframeLoaded = false;
+
+function toggleLightsOff() {
+  const on = document.body.classList.toggle('lights-off');
+  const lbl = document.querySelector('#lightsOffBtn span');
+  if (lbl) lbl.textContent = on ? t('lights_on') : t('lights_off');
+}
+
+function shareCurrentTitle() {
+  const text = state.player.meta ? `${state.player.meta.title} — CINEVEX` : 'CINEVEX';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(t('link_copied'))).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch {}
+  document.body.removeChild(ta);
+  showToast(t('link_copied'));
+}
+
+function toggleCurrentPlayerWatchlist() {
+  if (!state.player.id || !state.player.meta) return;
+  toggleWatchlistItem({ id: state.player.id, media_type: state.player.type, ...state.player.meta });
+}
+
+function renderServerButtons() {
+  document.getElementById('serverButtonsRow').innerHTML = SERVER_ORDER.map(k => `
+    <button onclick="selectServer('${k}')" data-server="${k}" class="server-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs"></button>`).join('');
+  updateServerButtonsUI();
+}
+function updateServerButtonsUI() {
+  const sub = document.getElementById('activeServerSubNode');
+  if (sub) sub.textContent = SERVER_LABELS[state.player.server];
+  document.querySelectorAll('.server-pill').forEach(btn => {
+    const k = btn.dataset.server;
+    btn.textContent = SERVER_LABELS[k];
+    btn.className = 'server-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs ' + (k === state.player.server
+      ? 'font-extrabold bg-gold text-[#09070a] shadow-lg shadow-white/10'
+      : 'font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-ivory/80 border border-white/10');
+  });
+}
+function selectServer(k) {
+  if (!SERVER_ORDER.includes(k)) return;
+  state.player.server = k; updateServerButtonsUI(); updatePlayerIframe();
+}
+function switchToNextServer(isAuto = false) {
+  const idx = SERVER_ORDER.indexOf(state.player.server);
+  const next = SERVER_ORDER[(idx + 1) % SERVER_ORDER.length];
+  state.player.server = next; updateServerButtonsUI(); updatePlayerIframe();
+  if (isAuto) showToast(isAr() ? `تم الانتقال تلقائياً إلى ${SERVER_LABELS[next]}` : `Auto-switched to ${SERVER_LABELS[next]}`);
+}
+function armFailoverWatchdog() {
+  clearTimeout(serverWatchdogTimer); currentIframeLoaded = false;
+  serverWatchdogTimer = setTimeout(() => { if (!currentIframeLoaded && state.currentView === 'player') switchToNextServer(true); }, 12000);
+}
+
+function buildEmbedUrl(server, { id, type, season, episode, resume, lang }) {
+  const loc = lang === 'ar-SA' ? 'ar' : 'en';
+  if (server === 'stellar') {
+    const p = new URLSearchParams({ theme: 'D4CDC2', title: 'true', poster: 'true', autoPlay: 'true' });
+    if (resume > 5) p.set('startAt', String(resume));
+    if (type === 'tv') { p.set('nextButton', 'true'); p.set('autoNext', 'true'); return `https://stellar.rip/${loc}/watch/embed/tv/${id}-${season}-${episode}?${p}`; }
+    return `https://stellar.rip/${loc}/watch/embed/movie/${id}?${p}`;
+  }
+  if (server === 'bingeapi') {
+    const p = new URLSearchParams({ color: 'D4CDC2', autoplay: '1', servers: '80,94,87,88,81' });
+    if (lang === 'ar-SA') { p.set('sub_lang', 'ara'); p.set('sub_os', '1'); }
+    if (type === 'tv') { p.set('next', '1'); p.set('autonext', '1'); p.set('episodes', '1'); return `https://bingeapi.st/embed/tv/${id}/${season}/${episode}?${p}`; }
+    return `https://bingeapi.st/embed/movie/${id}?${p}`;
+  }
+  if (server === 'videasy') {
+    const p = new URLSearchParams({ color: 'D4CDC2', overlay: 'true' });
+    if (resume > 15) p.set('progress', String(resume));
+    if (type === 'tv') { p.set('nextEpisode', 'true'); p.set('episodeSelector', 'true'); p.set('autoplayNextEpisode', 'true'); return `https://player.videasy.net/tv/${id}/${season}/${episode}?${p}`; }
+    return `https://player.videasy.net/movie/${id}?${p}`;
+  }
+  if (server === 'vidsrc') return type === 'tv' ? `https://vidsrc.pro/embed/tv/${id}/${season}/${episode}` : `https://vidsrc.pro/embed/movie/${id}`;
+  return type === 'tv' ? `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${season}&e=${episode}` : `https://multiembed.mov/?video_id=${id}&tmdb=1`;
+}
+
+function updatePlayerIframe() {
+  const { id, type, season, episode, server } = state.player;
+  if (!id) return;
+  const saved = state.watchProgress[`${type}_${id}`];
+  const resume = (saved && saved.timestamp > 5 && (type === 'movie' || (saved.season === season && saved.episode === episode))) ? saved.timestamp : 0;
+  const iframe = document.getElementById('playerIframe');
+  iframe.onload = () => { currentIframeLoaded = true; clearTimeout(serverWatchdogTimer); };
+  armFailoverWatchdog();
+  iframe.src = buildEmbedUrl(server, { id, type, season, episode, resume, lang: state.lang });
+}
+
+async function openPlayer(id, type = 'movie', season = 1, episode = 1) {
+  document.body.classList.remove('lights-off');
+  switchView('player');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  Object.assign(state.player, { id, type, season, episode, server: 'stellar', meta: null });
+  updateServerButtonsUI();
+  updatePlayerIframe();
+  await loadPlayerDetails(id, type);
+}
+
+async function loadPlayerDetails(id, type) {
+  try {
+    const data = await tmdb(`/${type}/${id}`, { append_to_response: 'credits,similar' });
+    state.player.meta = {
+      title: data.title || data.name || 'Untitled',
+      poster_path: data.poster_path || '',
+      backdrop_path: data.backdrop_path || '',
+      vote_average: data.vote_average || 0,
+      release_date: data.release_date || data.first_air_date || ''
+    };
+    const amb = document.getElementById('playerAmbientBackdrop');
+    if (amb) {
+      amb.style.opacity = '0';
+      if (data.backdrop_path) { amb.src = IMG_BACKDROP + data.backdrop_path; amb.onload = () => { amb.style.opacity = '0.28'; }; }
+      else amb.removeAttribute('src');
+    }
+    document.getElementById('detailTitle').textContent = state.player.meta.title;
+    let ov = data.overview;
+    if (!ov && isAr()) { try { ov = (await tmdb(`/${type}/${id}`, { language: 'en-US' })).overview; } catch {} }
+    document.getElementById('detailOverview').textContent = ov || t('no_synopsis');
+    document.getElementById('detailRating').textContent = `★ ${(data.vote_average || 0).toFixed(1)}`;
+    document.getElementById('detailTypeBadge').textContent = type === 'tv' ? t('tv_badge') : t('movie_badge');
+    document.getElementById('detailDate').textContent = (data.release_date || data.first_air_date || '').slice(0, 4);
+    const rt = data.runtime || (data.episode_run_time && data.episode_run_time[0]);
+    const rtEl = document.getElementById('detailRuntime');
+    rtEl.textContent = rt ? (isAr() ? `${rt} دقيقة` : `${rt} min`) : '';
+    rtEl.classList.toggle('hidden', !rt);
+    const poster = document.getElementById('detailPoster');
+    poster.onerror = () => { poster.onerror = null; poster.src = NO_POSTER; };
+    poster.src = data.poster_path ? IMG_POSTER + data.poster_path : NO_POSTER;
+    const tag = document.getElementById('detailTagline');
+    if (data.tagline) { tag.textContent = data.tagline; tag.classList.remove('hidden'); } else tag.classList.add('hidden');
+    document.getElementById('detailGenres').innerHTML = (data.genres || []).map(g =>
+      `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/[0.06] text-ivory/85 border border-white/10">${esc(g.name)}</span>`).join('');
+    const cast = (data.credits && data.credits.cast) ? data.credits.cast.slice(0, 10) : [];
+    document.getElementById('detailCast').innerHTML = cast.map(p => `
+      <div class="flex items-center gap-3 p-1.5 rounded-xl hover:bg-white/[0.05] transition-colors">
+        <img src="${p.profile_path ? IMG_PROFILE + p.profile_path : NO_CAST}" alt="${esc(p.name)}" draggable="false"
+             class="w-11 h-11 rounded-full object-cover border border-white/15 shrink-0 bg-[#1a1622]"
+             onerror="this.onerror=null;this.src='${NO_CAST}'" />
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-ivory truncate">${esc(p.name)}</p>
+          <p class="text-[11px] text-ivory/50 truncate">${esc(p.character || '')}</p>
+        </div>
+      </div>`).join('');
+    const sim = (data.similar && data.similar.results) ? data.similar.results.filter(x => x.poster_path).slice(0, 14) : [];
+    document.getElementById('similarRow').innerHTML = sim.map(x => posterCard(x, type)).join('');
+
+    const panel = document.getElementById('tvControlsPanel');
+    if (type === 'tv' && Array.isArray(data.seasons) && data.seasons.length) {
+      panel.classList.remove('hidden');
+      state.player.seasonsData = data.seasons.filter(s => s.season_number > 0);
+      document.getElementById('seasonSelect').innerHTML = state.player.seasonsData.map(s =>
+        `<option value="${s.season_number}" ${s.season_number === state.player.season ? 'selected' : ''}>${esc(s.name || ('Season ' + s.season_number))}</option>`).join('');
+      renderEpisodes(state.player.season);
+    } else panel.classList.add('hidden');
+    syncAllBookmarkButtons(type, id);
+    icons();
+  } catch (err) { console.error('Failed to load details', err); }
+}
+
+function onSeasonChange() {
+  const s = parseInt(document.getElementById('seasonSelect').value, 10) || 1;
+  state.player.season = s; state.player.episode = 1;
+  renderEpisodes(s); updatePlayerIframe();
+}
+function renderEpisodes(seasonNum) {
+  const so = state.player.seasonsData.find(s => s.season_number === seasonNum);
+  const count = (so && so.episode_count) || 12;
+  const f = document.getElementById('episodeFilterInput');
+  f.classList.toggle('hidden', count <= 12);
+  f.value = '';
+  let html = '';
+  for (let ep = 1; ep <= count; ep++) {
+    const on = ep === state.player.episode;
+    html += `<button data-ep="${ep}" onclick="selectEpisode(${seasonNum}, ${ep})" class="episode-tile px-3 py-3 rounded-xl text-xs font-extrabold border text-center ${on
+      ? 'bg-gold text-[#09070a] border-gold shadow-lg shadow-white/10'
+      : 'bg-white/[0.04] hover:bg-white/[0.1] text-ivory/85 border-white/10'}">${esc(t('ep_short'))} ${ep}</button>`;
+  }
+  document.getElementById('episodesStrip').innerHTML = html;
+}
+function filterEpisodesGrid() {
+  const val = document.getElementById('episodeFilterInput').value.trim();
+  document.querySelectorAll('#episodesStrip [data-ep]').forEach(el => {
+    el.classList.toggle('hidden', Boolean(val) && !el.dataset.ep.includes(val));
+  });
+}
+function selectEpisode(s, e) { state.player.season = s; state.player.episode = e; renderEpisodes(s); updatePlayerIframe(); }
+
+function closePlayer() {
+  document.body.classList.remove('lights-off');
+  clearTimeout(serverWatchdogTimer);
+  const iframe = document.getElementById('playerIframe');
+  if (iframe) { iframe.onload = null; iframe.src = 'about:blank'; }
+  if (state.currentView === 'player') {
+    switchView(state.previousView || 'home');
+    if (state.currentView === 'home') renderContinueWatching();
+  }
+}
+
+/* ===================== PROGRESS + FAILOVER MESSAGES ===================== */
+function saveProgress(seconds, extra = {}) {
+  if (!state.player.id || typeof seconds !== 'number' || seconds <= 0) return;
+  const meta = state.player.meta || {};
+  state.watchProgress[`${state.player.type}_${state.player.id}`] = {
+    timestamp: Math.floor(seconds), duration: extra.duration || 0,
+    season: extra.season || state.player.season, episode: extra.episode || state.player.episode,
+    title: meta.title || '', poster_path: meta.poster_path || '', backdrop_path: meta.backdrop_path || '',
+    updatedAt: Date.now()
+  };
+  safeSet('cinevex_progress', JSON.stringify(state.watchProgress));
+  const badge = document.getElementById('progressStatusBadge');
+  badge.classList.remove('hidden'); badge.classList.add('flex');
+  const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60).toString().padStart(2, '0');
+  document.getElementById('progressStatusText').textContent = isAr() ? `تم حفظ التقدم: ${m}:${s}` : `Progress saved: ${m}:${s}`;
+}
+
+window.addEventListener('message', ev => {
+  const frame = document.getElementById('playerIframe');
+  if (!frame || ev.source !== frame.contentWindow) return;
+  currentIframeLoaded = true; clearTimeout(serverWatchdogTimer);
+  try {
+    const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.source === 'bingeapi_player') {
+      if (d.event === 'time' && typeof d.info === 'number') saveProgress(d.info);
+      else if (d.event === 'serverchange' && d.info) {
+        const sub = document.getElementById('activeServerSubNode');
+        if (sub && state.player.server === 'bingeapi') sub.textContent = `BingeAPI • ${d.info}`;
+      } else if (d.event === 'error') {
+        const e = String(d.info || '').toLowerCase();
+        if (e.includes('all servers') || e.includes('no sources') || e.includes('not be found')) switchToNextServer(true);
+      }
+      return;
+    }
+    if (d.event === 'error' || d.type === 'error') { switchToNextServer(true); return; }
+    const ts = typeof d.timestamp === 'number' ? d.timestamp : (d.event === 'time' && typeof d.info === 'number' ? d.info : null);
+    if (ts !== null) saveProgress(ts, { duration: d.duration, season: d.season, episode: d.episode });
+  } catch {}
+});
+
+/* ===================== LANGUAGE ===================== */
+function applyLanguageUI() {
+  document.documentElement.lang = isAr() ? 'ar' : 'en';
+  document.documentElement.dir = isAr() ? 'rtl' : 'ltr';
+  const dict = I18N[state.lang];
+  document.getElementById('langLabel').textContent = dict.lang_btn;
+  document.getElementById('langLabelMobile').textContent = isAr() ? 'EN' : 'ع';
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (dict[el.dataset.i18nPlaceholder]) el.placeholder = dict[el.dataset.i18nPlaceholder]; });
+  renderNavPills();
+  updateWatchlistBadge();
+}
+
+async function toggleLanguage() {
+  state.lang = isAr() ? 'en-US' : 'ar-SA';
+  safeSet('cinevex_lang', state.lang);
+  applyLanguageUI(); updateMuteUI(); showToast(t('lang_switched'));
+  if (state.currentView === 'home') await loadHomeView();
+  else if (state.currentView === 'collection') {
+    if (state.col.key === 'watchlist') renderWatchlistGrid();
+    else { updateCollectionHeader(); await fetchCollectionPage(1, true); }
+  }
+  else if (state.currentView === 'player' && state.player.id) { updatePlayerIframe(); await loadPlayerDetails(state.player.id, state.player.type); }
+}
+
+/* ===================== VIEWS / UTILS ===================== */
+function switchView(name) {
+  if (name !== 'player') state.previousView = name;
+  state.currentView = name;
+  ['home', 'collection', 'player'].forEach(v => document.getElementById(v + 'View').classList.toggle('hidden', v !== name));
+  const hero = document.getElementById('heroTrailerIframe');
+  if (name !== 'home') { hero.dataset.src = hero.src; hero.src = 'about:blank'; }
+  else if (hero.dataset.src && hero.src === 'about:blank') { hero.src = hero.dataset.src; delete hero.dataset.src; }
+  updateNavbar();
+}
+function navigateHome() {
+  closePlayer(); closeSearchOverlay(); closeQuickLook();
+  searchInputEl.value = ''; state.col.key = 'top_rated_all';
+  switchView('home'); setNavActive('home');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function showToast(msg) {
+  const box = document.getElementById('toastBox');
+  document.getElementById('toastMessage').textContent = msg;
+  box.classList.remove('opacity-0', 'translate-y-4'); box.classList.add('opacity-100', 'translate-y-0');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { box.classList.add('opacity-0', 'translate-y-4'); box.classList.remove('opacity-100', 'translate-y-0'); }, 2500);
+}
+
+/* ===================== DRAG-TO-SCROLL (LEFT & RIGHT CLICK, NO CONTEXT MENU) ===================== */
+document.addEventListener('contextmenu', e => e.preventDefault());
+let drag = null;
+document.addEventListener('mousedown', e => {
+  if (e.button !== 0 && e.button !== 2) return;
+  const el = e.target.closest('.drag-scroll');
+  if (!el) return;
+  drag = { el, x: e.pageX, left: el.scrollLeft, moved: false };
+});
+document.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const dx = e.pageX - drag.x;
+  if (Math.abs(dx) > 4) { drag.moved = true; drag.el.classList.add('is-dragging'); }
+  if (drag.moved) drag.el.scrollLeft = drag.left - dx;
+});
+document.addEventListener('mouseup', () => {
+  if (!drag) return;
+  drag.el.classList.remove('is-dragging');
+  window._justDragged = drag.moved;
+  setTimeout(() => { window._justDragged = false; }, 0);
+  drag = null;
+});
+document.addEventListener('click', e => { if (window._justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+/* ===================== SCROLL EFFECTS ===================== */
+const HERO_DUR = 28000;
+function scheduleHeroNext() {
+  clearTimeout(state.heroTimer);
+  state.heroTimer = setTimeout(() => {
+    const away = state.currentView !== 'home' || window.scrollY > window.innerHeight * 0.6;
+    if (away || state.heroSlides.length < 2) { scheduleHeroNext(); return; }
+    setHero((state.heroActiveIdx + 1) % state.heroSlides.length);
+  }, HERO_DUR);
+}
+function heroCommand(func) {
+  try { document.getElementById('heroTrailerIframe').contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*'); } catch {}
+}
+function updateNavbar() {
+  document.getElementById('topBar').classList.toggle('scrolled', state.currentView !== 'home' || window.scrollY > 40);
+}
+function applyScroll() {
+  updateNavbar();
+  const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const prog = Math.min(100, Math.max(0, (window.scrollY / docH) * 100));
+  document.getElementById('scrollProgress').style.width = prog + '%';
+  if (state.currentView !== 'home') return;
+  const y = window.scrollY, vh = window.innerHeight;
+  const p = Math.min(1, y / (vh * 0.85));
+  document.getElementById('heroDim').style.opacity = String(Math.min(0.86, p * 0.95));
+  const bd = document.getElementById('heroBackdrop');
+  if (bd && y < vh) bd.style.transform = `translateY(${(y * 0.14).toFixed(1)}px) scale(${(1 + p * 0.04).toFixed(3)})`;
+  const inView = y < vh * 0.85;
+  if (inView !== state.heroPlaying) { state.heroPlaying = inView; heroCommand(inView ? 'playVideo' : 'pauseVideo'); }
+}
+let scrollTick = false;
+window.addEventListener('scroll', () => {
+  if (scrollTick) return; scrollTick = true;
+  requestAnimationFrame(() => { scrollTick = false; applyScroll(); });
+}, { passive: true });
+function scrollRow(btn, dir) {
+  const track = btn.parentElement.querySelector('.row-track');
+  track.scrollBy({ left: dir * track.clientWidth * 0.85, behavior: 'smooth' });
+}
+
+let revealObs = null;
+function observeReveals() {
+  const els = document.querySelectorAll('.reveal:not(.in)');
+  if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  if (!revealObs) {
+    revealObs = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add('in'); revealObs.unobserve(en.target); }
+    }), { threshold: 0.08, rootMargin: '0px 0px -5% 0px' });
+  }
+  els.forEach(el => revealObs.observe(el));
+}
+
+/* ===================== INIT ===================== */
+(function init() {
+  renderServerButtons();
+  applyLanguageUI();
+  icons();
+  setNavActive('home');
+  state.heroPlaying = true;
+  updateNavbar();
+  loadHomeView();
+})();
+</script>
+</body>
+</html>
