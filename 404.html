@@ -313,6 +313,9 @@ body.lights-off #playerFrameWrap {
 }
 .banner-swatch:hover { transform: scale(1.08); }
 .banner-swatch.active { border-color: var(--gold-soft); box-shadow: 0 0 0 2px rgba(2,2,3,0.9), 0 0 0 4px rgba(212,205,194,0.35); }
+.season-menu { animation: seasonMenuIn 0.18s cubic-bezier(0.22,1,0.36,1); transform-origin: top; }
+@keyframes seasonMenuIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.season-item.active { background: rgba(212,205,194,0.14); border-color: rgba(212,205,194,0.4); }
 .pref-toggle {
   position: relative;
   width: 44px;
@@ -583,6 +586,8 @@ body.lights-off #playerFrameWrap {
 }
 .card-action-btn:hover { background: var(--gold); color: #09070a; border-color: var(--gold); transform: scale(1.08); }
 .card-action-btn.is-saved { background: var(--gold); color: #09070a; border-color: var(--gold); }
+.card-action-btn.is-fav { background: #e11d48; color: #fff; border-color: #e11d48; }
+.cta-outline.is-fav { background: rgba(225,29,72,0.16); border-color: rgba(225,29,72,0.55); color: #fda4af; }
 
 .wide-card {
   position: relative;
@@ -920,6 +925,9 @@ body.lights-off #playerFrameWrap {
         <button id="qlSaveBtn" class="cta-outline px-5 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center gap-2">
           <i data-lucide="bookmark" class="w-4 h-4"></i><span id="qlSaveText" data-i18n="add_my_list">My List</span>
         </button>
+        <button id="qlFavBtn" onclick="toggleCurrentQuickLookFavorite()" class="cta-outline px-5 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center gap-2">
+          <i data-lucide="heart" class="w-4 h-4"></i><span data-i18n="fav_add">Favorite</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1235,6 +1243,11 @@ body.lights-off #playerFrameWrap {
                 <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
                 <span id="detailSaveText" data-i18n="add_my_list">My List</span>
               </button>
+              <button id="detailFavBtn" onclick="toggleCurrentPlayerFavorite()"
+                class="cta-outline px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                <span data-i18n="fav_add">Favorite</span>
+              </button>
             </div>
             <div>
               <h1 id="detailTitle" class="font-display text-4xl sm:text-6xl text-ivory leading-[1.02]">Title</h1>
@@ -1256,9 +1269,16 @@ body.lights-off #playerFrameWrap {
               <div class="flex flex-wrap items-center gap-2.5">
                 <input id="episodeFilterInput" type="number" min="1" oninput="filterEpisodesGrid()"
                   placeholder="#" class="hidden w-16 bg-[#0c0c11] text-ivory text-xs font-bold px-3 py-2 rounded-xl border border-white/15 focus:border-gold focus:outline-none text-center" />
-                <label for="seasonSelect" class="text-xs text-ivory/60 font-bold uppercase tracking-wider" data-i18n="season_label">Season:</label>
-                <select id="seasonSelect" onchange="onSeasonChange()"
-                  class="bg-[#0c0c11] text-ivory text-xs sm:text-sm font-bold px-4 py-2 rounded-xl border border-white/15 focus:border-gold focus:outline-none"></select>
+                <span class="text-xs text-ivory/60 font-bold uppercase tracking-wider" data-i18n="season_label">Season:</span>
+                <div class="relative" id="seasonDropdownWrap">
+                  <button type="button" id="seasonDropdownBtn" onclick="toggleSeasonMenu(event)"
+                    class="inline-flex items-center gap-2.5 bg-white/[0.05] hover:bg-white/[0.1] text-ivory text-xs sm:text-sm font-extrabold ps-4 pe-3 py-2.5 rounded-full border border-white/15 hover:border-gold/60 backdrop-blur-md transition-all active:scale-[0.98]">
+                    <i data-lucide="layers" class="w-4 h-4 text-gold"></i>
+                    <span id="seasonDropdownLabel">Season 1</span>
+                    <i data-lucide="chevron-down" id="seasonDropdownChevron" class="w-4 h-4 text-ivory/60 transition-transform duration-200"></i>
+                  </button>
+                  <div id="seasonMenu" class="season-menu hidden absolute z-40 mt-2 w-64 max-h-80 overflow-y-auto no-scrollbar rounded-3xl bg-[#0a0a0e]/97 backdrop-blur-2xl border border-white/12 shadow-[0_30px_80px_-12px_rgba(0,0,0,0.95)] p-2 ltr:right-0 rtl:left-0"></div>
+                </div>
               </div>
             </div>
             <div id="episodesStrip" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5"></div>
@@ -1282,8 +1302,12 @@ body.lights-off #playerFrameWrap {
   </section>
 
   <!-- ========== FULL PROFILE PAGE VIEW ========== -->
-  <section id="profileView" class="view-section hidden pt-24 sm:pt-28 max-w-[1440px] mx-auto px-4 sm:px-8">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <section id="profileView" class="view-section hidden">
+    <div id="profileBanner" class="relative w-full overflow-hidden flex items-end"
+      style="min-height:min(72vh,640px);background: linear-gradient(135deg, #100f12 0%, #070709 55%, #030304 100%);">
+      <div class="absolute inset-0 pointer-events-none" style="background:linear-gradient(180deg, rgba(2,2,3,0.72) 0%, rgba(2,2,3,0.18) 26%, rgba(2,2,3,0.05) 52%, rgba(2,2,3,0.82) 84%, #020203 100%);"></div>
+      <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-28 sm:pt-32 pb-10 sm:pb-14">
+    <div class="mb-10 sm:mb-16 flex flex-wrap items-center justify-between gap-3">
       <button onclick="navigateHome()" class="inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:text-goldSoft transition-colors">
         <i data-lucide="arrow-left" class="w-4 h-4 rtl:rotate-180"></i>
         <span data-i18n="back_home">Back to Home</span>
@@ -1291,15 +1315,13 @@ body.lights-off #playerFrameWrap {
       <span id="profileBadge" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.18em] bg-white/[0.05] text-ivory/55 border border-white/[0.08]">Public Profile</span>
     </div>
 
-    <!-- Profile Hero Banner -->
-    <div id="profileBanner" class="relative rounded-[30px] overflow-hidden border border-white/[0.1] p-6 sm:p-10 mb-8"
-      style="background: linear-gradient(135deg, #100f12 0%, #070709 55%, #030304 100%);">
-      <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+    <!-- Profile Hero -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div id="profileBigAvatar" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white/[0.06] border-2 border-[#d4cdc2]/45 flex items-center justify-center text-ivory shadow-[0_20px_50px_-14px_rgba(0,0,0,0.9)] shrink-0 overflow-hidden"></div>
+          <div id="profileBigAvatar" class="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-white/[0.06] border-2 border-[#d4cdc2]/60 ring-4 ring-black/40 flex items-center justify-center text-ivory shadow-[0_24px_60px_-14px_rgba(0,0,0,0.95)] shrink-0 overflow-hidden"></div>
           <div class="space-y-1.5">
-            <h1 id="profileHeroName" class="font-display text-4xl sm:text-5xl text-ivory leading-none">Guest Member</h1>
-            <p id="profileHeroHandle" class="text-xs sm:text-sm font-semibold text-gold">@cinevex_member</p>
+            <h1 id="profileHeroName" class="font-display text-5xl sm:text-6xl text-ivory leading-none" style="text-shadow:0 4px 30px rgba(0,0,0,0.8)">Guest Member</h1>
+            <p id="profileHeroHandle" dir="ltr" class="text-xs sm:text-sm font-semibold text-gold text-start" style="unicode-bidi:isolate">@cinevex_member</p>
             <p id="profileHeroBio" class="text-xs sm:text-sm text-ivory/65 max-w-xl leading-relaxed pt-1">Cinema lover exploring films & series in pure OLED dark mode.</p>
           </div>
         </div>
@@ -1317,6 +1339,8 @@ body.lights-off #playerFrameWrap {
       </div>
     </div>
 
+    </div>
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8">
     <!-- Stats KPI Strip -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-8">
       <div class="surface-panel rounded-[22px] p-5">
@@ -1474,6 +1498,7 @@ body.lights-off #playerFrameWrap {
           <div class="flex flex-wrap gap-2.5">
             <button onclick="clearContinueWatching();renderProfileStats()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.05] hover:bg-rose-600/25 text-ivory/80 hover:text-rose-300 border border-white/10 transition-all" data-i18n="prof_clear_hist">Clear Watch History</button>
             <button onclick="clearWatchlistAll()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.05] hover:bg-rose-600/25 text-ivory/80 hover:text-rose-300 border border-white/10 transition-all" data-i18n="prof_clear_list">Clear My List</button>
+            <button onclick="clearFavoritesAll()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.05] hover:bg-rose-600/25 text-ivory/80 hover:text-rose-300 border border-white/10 transition-all" data-i18n="prof_clear_fav">Clear Favorites</button>
           </div>
         </div>
       </div>
@@ -1483,9 +1508,10 @@ body.lights-off #playerFrameWrap {
     <div class="mt-12">
       <div class="flex items-end justify-between mb-5">
         <h2 id="profileFavHeading" class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="prof_favorites">Favorite Movies</h2>
-        <button id="profileFavSeeAll" onclick="openWatchlistView()" class="text-xs font-bold text-gold hover:text-goldSoft" data-i18n="see_all">Explore All →</button>
+        <button id="profileFavSeeAll" onclick="openFavoritesView()" class="text-xs font-bold text-gold hover:text-goldSoft" data-i18n="see_all">Explore All →</button>
       </div>
       <div id="profileWatchlistRow" class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll"></div>
+    </div>
     </div>
   </section>
 
@@ -1585,6 +1611,7 @@ const state = {
   player: { id: null, type: 'movie', season: 1, episode: 1, server: 'stellar', seasonsData: [], meta: null },
   watchProgress: safeJSON(safeGet('cinevex_progress', '{}'), {}),
   watchlist: safeJSON(safeGet('cinevex_watchlist', '{}'), {}),
+  favorites: safeJSON(safeGet('cinevex_favorites', '{}'), {}),
   user: null,
   myProfile: null,
   publicProfile: null,
@@ -1635,7 +1662,7 @@ const I18N = {
     mood_eyebrow:'Browse by Mood', mood_heading:'Explore Genres',
     editors_pick:'Editor’s Spotlight', lights_off:'Theater Mode', lights_on:'Lights On',
     share_btn:'Share', link_copied:'Link copied!',
-    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Sign in to sync your list', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In', account_soon_msg:'Sign-in is still loading, try again in a moment.', auth_welcome_title:'Welcome Back', auth_welcome_sub:'Sign in to sync your list & playback history', auth_create_title:'Create Account', auth_create_sub:'Start your personal cinema profile', auth_tab_signin:'Sign In', auth_tab_signup:'Create Account', auth_name_label:'Display Name', auth_name_ph:'Your name', auth_email_label:'Email', auth_email_ph:'name@example.com', auth_pass_label:'Password', auth_signin_btn:'Sign In', auth_signup_btn:'Create Account', auth_signout_btn:'Sign Out', auth_or:'OR', auth_google_btn:'Continue with Google', auth_local_hint:'Your saved movies sync to your account across devices.', auth_forgot:'Forgot password?', auth_username_hint:'3–12 characters: letters, numbers or underscore. This becomes your profile link.', auth_err_username:'Username must be 3–12 characters: letters, numbers or underscore.', auth_err_username_taken:'That username is taken, try another.', username_title:'Choose your username', username_sub:'This is your public profile link. 3–12 characters: letters, numbers or underscore.', username_claim_btn:'Claim Username', prof_favorites:'Favorite Movies', prof_share_btn:'Share Profile', prof_public_badge:'Public Profile', prof_my_badge:'My Profile', prof_not_found:'Profile not found', prof_not_found_sub:'No CINEVEX member with this username yet.', prof_upload_photo:'Upload Photo', prof_remove_photo:'Remove Photo', prof_upload_banner:'Upload Banner', prof_remove_banner:'Remove Banner', prof_show_fav:'Show my favorites on my public profile', prof_show_fav_sub:'Anyone with your profile link can see your favorite movies list', prof_fav_hidden:'This member keeps their favorites private.', prof_fav_empty:'No favorite movies yet.', prof_link_copied:'Profile link copied!', prof_signin_first:'Sign in first to open your profile', prof_choose_username_hint:'Pick your username in the profile settings below, then save', auth_err_email:'Please enter a valid email address.', auth_err_pass:'Password must be at least 6 characters.', auth_err_name:'Please enter your display name.', auth_signed_in:'Signed in successfully', auth_signed_out:'Signed out', prof_nav:'Profile', prof_placeholder_badge:'Public Profile', prof_genres_stat:'Favorite Genres', prof_default_srv:'Default Server', prof_personal_heading:'Personal Profile', prof_avatar_label:'Choose Avatar Icon', prof_banner_label:'Profile Banner Mood', prof_handle_label:'Username', prof_bio_label:'Bio / Favorite Quote', prof_fav_genres:'Favorite Genres', prof_save_btn:'Save Changes', prof_reset_btn:'Reset Defaults', prof_prefs_heading:'Playback Preferences', prof_pref_autoplay:'Auto-play Hero Trailer', prof_pref_autoplay_sub:'Play background preview automatically on Home', prof_pref_failover:'Auto-Switch Server', prof_pref_failover_sub:'Automatically try next server on timeout', prof_pref_lang:'Language / اللغة', prof_pref_lang_sub:'Switch interface between English & Arabic', prof_data_heading:'Local Library Data', prof_data_sub:'Manage your saved watchlist and watch progress stored in this browser.', prof_clear_hist:'Clear Watch History', prof_clear_list:'Clear My List', prof_saved_toast:'Profile saved!', prof_reset_toast:'Profile reset to defaults', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming'
+    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Sign in to sync your list', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In', account_soon_msg:'Sign-in is still loading, try again in a moment.', auth_welcome_title:'Welcome Back', auth_welcome_sub:'Sign in to sync your list & playback history', auth_create_title:'Create Account', auth_create_sub:'Start your personal cinema profile', auth_tab_signin:'Sign In', auth_tab_signup:'Create Account', auth_name_label:'Display Name', auth_name_ph:'Your name', auth_email_label:'Email', auth_email_ph:'name@example.com', auth_pass_label:'Password', auth_signin_btn:'Sign In', auth_signup_btn:'Create Account', auth_signout_btn:'Sign Out', auth_or:'OR', auth_google_btn:'Continue with Google', auth_local_hint:'Your saved movies sync to your account across devices.', auth_forgot:'Forgot password?', auth_username_hint:'3–12 characters: letters, numbers or underscore. This becomes your profile link.', auth_err_username:'Username must be 3–12 characters: letters, numbers or underscore.', auth_err_username_taken:'That username is taken, try another.', username_title:'Choose your username', username_sub:'This is your public profile link. 3–12 characters: letters, numbers or underscore.', username_claim_btn:'Claim Username', prof_favorites:'Favorite Movies', prof_share_btn:'Share Profile', prof_public_badge:'Public Profile', prof_my_badge:'My Profile', prof_not_found:'Profile not found', prof_not_found_sub:'No CINEVEX member with this username yet.', prof_upload_photo:'Upload Photo', prof_remove_photo:'Remove Photo', prof_upload_banner:'Upload Banner', prof_remove_banner:'Remove Banner', prof_show_fav:'Show my favorites on my public profile', prof_show_fav_sub:'Anyone with your profile link can see your favorite movies list', prof_fav_hidden:'This member keeps their favorites private.', prof_fav_empty:'No favorite movies yet.', prof_link_copied:'Profile link copied!', prof_signin_first:'Sign in first to open your profile', prof_choose_username_hint:'Pick your username in the profile settings below, then save', fav_add:'Favorite', fav_added:'Added to Favorites', fav_removed:'Removed from Favorites', favorites_empty:'No favorites yet. Tap the heart on any title to add it here.', prof_clear_fav:'Clear Favorites', auth_err_email:'Please enter a valid email address.', auth_err_pass:'Password must be at least 6 characters.', auth_err_name:'Please enter your display name.', auth_signed_in:'Signed in successfully', auth_signed_out:'Signed out', prof_nav:'Profile', prof_placeholder_badge:'Public Profile', prof_genres_stat:'Favorite Genres', prof_default_srv:'Default Server', prof_personal_heading:'Personal Profile', prof_avatar_label:'Choose Avatar Icon', prof_banner_label:'Profile Banner Mood', prof_handle_label:'Username', prof_bio_label:'Bio / Favorite Quote', prof_fav_genres:'Favorite Genres', prof_save_btn:'Save Changes', prof_reset_btn:'Reset Defaults', prof_prefs_heading:'Playback Preferences', prof_pref_autoplay:'Auto-play Hero Trailer', prof_pref_autoplay_sub:'Play background preview automatically on Home', prof_pref_failover:'Auto-Switch Server', prof_pref_failover_sub:'Automatically try next server on timeout', prof_pref_lang:'Language / اللغة', prof_pref_lang_sub:'Switch interface between English & Arabic', prof_data_heading:'Local Library Data', prof_data_sub:'Manage your saved watchlist and watch progress stored in this browser.', prof_clear_hist:'Clear Watch History', prof_clear_list:'Clear My List', prof_saved_toast:'Profile saved!', prof_reset_toast:'Profile reset to defaults', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming'
   },
   'ar-SA': {
     nav_home:'الرئيسية', nav_search:'بحث', my_list:'قائمتي', my_list_short:'المحفوظة',
@@ -1663,7 +1690,7 @@ const I18N = {
     mood_eyebrow:'حسب المزاج', mood_heading:'استكشف التصنيفات',
     editors_pick:'اختيار المحررين', lights_off:'وضع السينما', lights_on:'تشغيل الإضاءة',
     share_btn:'مشاركة', link_copied:'تم نسخ الرابط!',
-    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'سجّل دخولك لمزامنة قائمتك', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول', account_soon_msg:'تسجيل الدخول لسا يتحمّل، جرّب بعد لحظة.', auth_welcome_title:'مرحباً بعودتك', auth_welcome_sub:'سجّل دخولك لمزامنة قائمتك وسجل المشاهدة', auth_create_title:'إنشاء حساب', auth_create_sub:'ابدأ ملفك السينمائي الشخصي', auth_tab_signin:'تسجيل الدخول', auth_tab_signup:'إنشاء حساب', auth_name_label:'الاسم', auth_name_ph:'اكتب اسمك', auth_email_label:'البريد الإلكتروني', auth_email_ph:'name@example.com', auth_pass_label:'كلمة المرور', auth_signin_btn:'تسجيل الدخول', auth_signup_btn:'إنشاء الحساب', auth_signout_btn:'تسجيل الخروج', auth_or:'أو', auth_google_btn:'المتابعة باستخدام Google', auth_local_hint:'أفلامك المحفوظة تتزامن مع حسابك بين أجهزتك.', auth_forgot:'نسيت كلمة المرور؟', auth_username_hint:'من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية. هذا بيكون رابط ملفك الشخصي.', auth_err_username:'اسم المستخدم لازم من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', auth_err_username_taken:'اسم المستخدم هذا محجوز، جرّب غيره.', username_title:'اختر اسم المستخدم', username_sub:'هذا رابط ملفك العام. من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', username_claim_btn:'حجز اسم المستخدم', prof_favorites:'الأفلام المفضلة', prof_share_btn:'مشاركة الملف', prof_public_badge:'ملف عام', prof_my_badge:'ملفي الشخصي', prof_not_found:'الملف غير موجود', prof_not_found_sub:'ما فيه عضو في CINEVEX بهذا الاسم بعد.', prof_upload_photo:'رفع صورة', prof_remove_photo:'إزالة الصورة', prof_upload_banner:'رفع بانر', prof_remove_banner:'إزالة البانر', prof_show_fav:'إظهار أفلامي المفضلة في ملفي العام', prof_show_fav_sub:'أي شخص عنده رابط ملفك يقدر يشوف قائمة أفلامك المفضلة', prof_fav_hidden:'هذا العضو مخفي قائمة أفلامه المفضلة.', prof_fav_empty:'ما فيه أفلام مفضلة بعد.', prof_link_copied:'تم نسخ رابط الملف الشخصي!', prof_signin_first:'سجّل دخولك أولًا عشان تفتح ملفك الشخصي', prof_choose_username_hint:'اختر اسم المستخدم من إعدادات الملف تحت واضغط حفظ', auth_err_email:'يرجى إدخال بريد إلكتروني صحيح.', auth_err_pass:'كلمة المرور يجب أن تكون 6 أحرف على الأقل.', auth_err_name:'يرجى إدخال الاسم.', auth_signed_in:'تم تسجيل الدخول بنجاح', auth_signed_out:'تم تسجيل الخروج', prof_nav:'الملف الشخصي', prof_placeholder_badge:'ملف عام', prof_genres_stat:'تصنيفات مفضلة', prof_default_srv:'السيرفر الافتراضي', prof_personal_heading:'الملف الشخصي', prof_avatar_label:'اختر أيقونة الحساب', prof_banner_label:'لون خلفية الملف', prof_handle_label:'اسم المستخدم', prof_bio_label:'نبذة / اقتباس مفضل', prof_fav_genres:'التصنيفات المفضلة', prof_save_btn:'حفظ التعديلات', prof_reset_btn:'استعادة الافتراضي', prof_prefs_heading:'تفضيلات المشاهدة', prof_pref_autoplay:'تشغيل تريلر الواجهة تلقائياً', prof_pref_autoplay_sub:'تشغيل عرض الخلفية تلقائياً في الرئيسية', prof_pref_failover:'التبديل التلقائي للسيرفر', prof_pref_failover_sub:'تجربة السيرفر التالي تلقائياً عند التعطل', prof_pref_lang:'اللغة / Language', prof_pref_lang_sub:'التبديل بين العربية والإنجليزية', prof_data_heading:'بيانات المكتبة المحلية', prof_data_sub:'إدارة قائمة المشاهدة وسجل التقدم المحفوظين في المتصفح.', prof_clear_hist:'مسح سجل المشاهدة', prof_clear_list:'مسح قائمتي', prof_saved_toast:'تم حفظ الملف الشخصي!', prof_reset_toast:'تمت استعادة الإعدادات الافتراضية', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات'
+    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'سجّل دخولك لمزامنة قائمتك', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول', account_soon_msg:'تسجيل الدخول لسا يتحمّل، جرّب بعد لحظة.', auth_welcome_title:'مرحباً بعودتك', auth_welcome_sub:'سجّل دخولك لمزامنة قائمتك وسجل المشاهدة', auth_create_title:'إنشاء حساب', auth_create_sub:'ابدأ ملفك السينمائي الشخصي', auth_tab_signin:'تسجيل الدخول', auth_tab_signup:'إنشاء حساب', auth_name_label:'الاسم', auth_name_ph:'اكتب اسمك', auth_email_label:'البريد الإلكتروني', auth_email_ph:'name@example.com', auth_pass_label:'كلمة المرور', auth_signin_btn:'تسجيل الدخول', auth_signup_btn:'إنشاء الحساب', auth_signout_btn:'تسجيل الخروج', auth_or:'أو', auth_google_btn:'المتابعة باستخدام Google', auth_local_hint:'أفلامك المحفوظة تتزامن مع حسابك بين أجهزتك.', auth_forgot:'نسيت كلمة المرور؟', auth_username_hint:'من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية. هذا بيكون رابط ملفك الشخصي.', auth_err_username:'اسم المستخدم لازم من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', auth_err_username_taken:'اسم المستخدم هذا محجوز، جرّب غيره.', username_title:'اختر اسم المستخدم', username_sub:'هذا رابط ملفك العام. من 3 إلى 12 حرف: أحرف أو أرقام أو شرطة سفلية.', username_claim_btn:'حجز اسم المستخدم', prof_favorites:'الأفلام المفضلة', prof_share_btn:'مشاركة الملف', prof_public_badge:'ملف عام', prof_my_badge:'ملفي الشخصي', prof_not_found:'الملف غير موجود', prof_not_found_sub:'ما فيه عضو في CINEVEX بهذا الاسم بعد.', prof_upload_photo:'رفع صورة', prof_remove_photo:'إزالة الصورة', prof_upload_banner:'رفع بانر', prof_remove_banner:'إزالة البانر', prof_show_fav:'إظهار أفلامي المفضلة في ملفي العام', prof_show_fav_sub:'أي شخص عنده رابط ملفك يقدر يشوف قائمة أفلامك المفضلة', prof_fav_hidden:'هذا العضو مخفي قائمة أفلامه المفضلة.', prof_fav_empty:'ما فيه أفلام مفضلة بعد.', prof_link_copied:'تم نسخ رابط الملف الشخصي!', prof_signin_first:'سجّل دخولك أولًا عشان تفتح ملفك الشخصي', prof_choose_username_hint:'اختر اسم المستخدم من إعدادات الملف تحت واضغط حفظ', fav_add:'المفضلة', fav_added:'أُضيف إلى المفضلة', fav_removed:'أُزيل من المفضلة', favorites_empty:'ما فيه مفضلة بعد. اضغط القلب على أي عمل عشان تضيفه هنا.', prof_clear_fav:'مسح المفضلة', auth_err_email:'يرجى إدخال بريد إلكتروني صحيح.', auth_err_pass:'كلمة المرور يجب أن تكون 6 أحرف على الأقل.', auth_err_name:'يرجى إدخال الاسم.', auth_signed_in:'تم تسجيل الدخول بنجاح', auth_signed_out:'تم تسجيل الخروج', prof_nav:'الملف الشخصي', prof_placeholder_badge:'ملف عام', prof_genres_stat:'تصنيفات مفضلة', prof_default_srv:'السيرفر الافتراضي', prof_personal_heading:'الملف الشخصي', prof_avatar_label:'اختر أيقونة الحساب', prof_banner_label:'لون خلفية الملف', prof_handle_label:'اسم المستخدم', prof_bio_label:'نبذة / اقتباس مفضل', prof_fav_genres:'التصنيفات المفضلة', prof_save_btn:'حفظ التعديلات', prof_reset_btn:'استعادة الافتراضي', prof_prefs_heading:'تفضيلات المشاهدة', prof_pref_autoplay:'تشغيل تريلر الواجهة تلقائياً', prof_pref_autoplay_sub:'تشغيل عرض الخلفية تلقائياً في الرئيسية', prof_pref_failover:'التبديل التلقائي للسيرفر', prof_pref_failover_sub:'تجربة السيرفر التالي تلقائياً عند التعطل', prof_pref_lang:'اللغة / Language', prof_pref_lang_sub:'التبديل بين العربية والإنجليزية', prof_data_heading:'بيانات المكتبة المحلية', prof_data_sub:'إدارة قائمة المشاهدة وسجل التقدم المحفوظين في المتصفح.', prof_clear_hist:'مسح سجل المشاهدة', prof_clear_list:'مسح قائمتي', prof_saved_toast:'تم حفظ الملف الشخصي!', prof_reset_toast:'تمت استعادة الإعدادات الافتراضية', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات'
   }
 };
 const t = k => I18N[state.lang][k] || k;
@@ -1771,11 +1798,107 @@ function syncAllBookmarkButtons(type, id) {
   }
 }
 
+
+/* ===================== FAVORITES (separate from saved list) ===================== */
+function isFavorite(type, id) { return Boolean(state.favorites[wlKey(type, id)]); }
+function toggleFavoriteItem(item) {
+  if (!item || !item.id) return false;
+  const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+  const k = wlKey(type, item.id);
+  const exists = Boolean(state.favorites[k]);
+  if (exists) {
+    delete state.favorites[k];
+    showToast(t('fav_removed'));
+  } else {
+    state.favorites[k] = {
+      id: item.id, media_type: type,
+      title: item.title || item.name || '',
+      poster_path: item.poster_path || '',
+      backdrop_path: item.backdrop_path || '',
+      vote_average: item.vote_average || 0,
+      release_date: item.release_date || item.first_air_date || '',
+      addedAt: Date.now()
+    };
+    showToast(t('fav_added'));
+  }
+  safeSet('cinevex_favorites', JSON.stringify(state.favorites));
+  safeSet('cinevex_favorites_seeded', '1');
+  if (window.CinevexAuth) window.CinevexAuth.queueFavoriteSync(k, exists ? null : state.favorites[k]);
+  syncFavoriteButtons(type, item.id);
+  if (state.currentView === 'collection' && state.col.key === 'favorites') renderFavoritesGrid();
+  if (state.currentView === 'profile' && state.profileMode === 'own') renderProfileView();
+  return !exists;
+}
+function toggleFavoriteById(ev, id, type, title, poster, backdrop, rating, date) {
+  ev.stopPropagation();
+  toggleFavoriteItem({ id, media_type: type, title, poster_path: poster, backdrop_path: backdrop, vote_average: rating, release_date: date });
+}
+function toggleCurrentPlayerFavorite() {
+  if (!state.player.id || !state.player.meta) return;
+  toggleFavoriteItem({ id: state.player.id, media_type: state.player.type, ...state.player.meta });
+}
+function toggleCurrentQuickLookFavorite() {
+  if (!state.ql.item) return;
+  toggleFavoriteItem(state.ql.item);
+}
+function syncFavoriteButtons(type, id) {
+  const fav = isFavorite(type, id);
+  document.querySelectorAll(`[data-fav="${type}_${id}"]`).forEach(btn => btn.classList.toggle('is-fav', fav));
+  if (state.player.id == id && state.player.type === type) {
+    document.getElementById('detailFavBtn')?.classList.toggle('is-fav', fav);
+  }
+  if (state.ql.item && state.ql.item.id == id && state.ql.item.media_type === type) {
+    document.getElementById('qlFavBtn')?.classList.toggle('is-fav', fav);
+  }
+}
+function clearFavoritesAll() {
+  state.favorites = {};
+  safeSet('cinevex_favorites', '{}');
+  safeSet('cinevex_favorites_seeded', '1');
+  if (window.CinevexAuth) window.CinevexAuth.clearFavoritesSync();
+  refreshAllBookmarkButtons();
+  renderProfileView();
+}
+function openFavoritesView() {
+  Object.assign(state.col, { key: 'favorites', titleEn: 'Favorite Movies', titleAr: 'الأفلام المفضلة', filter: 'all', page: 1, items: [] });
+  switchView('collection');
+  setNavActive(null);
+  updateCollectionHeader();
+  document.getElementById('collectionFiltersWrap').classList.add('hidden');
+  document.getElementById('loadMoreBtn').parentElement.classList.add('hidden');
+  renderFavoritesGrid();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function renderFavoritesGrid() {
+  const grid = document.getElementById('collectionGrid');
+  const countEl = document.getElementById('collectionCount');
+  const list = Object.values(state.favorites).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  countEl.textContent = `${list.length} ${t('titles_count')}`;
+  countEl.classList.toggle('hidden', list.length === 0);
+  if (!list.length) {
+    grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-24 text-center gap-4">
+      <div class="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-rose-400"><i data-lucide="heart" class="w-7 h-7"></i></div>
+      <p class="text-sm sm:text-base text-ivory/65 max-w-md">${esc(t('favorites_empty'))}</p>
+      <button onclick="navigateHome()" class="px-6 py-2.5 rounded-full bg-gold text-[#09070a] text-xs font-extrabold">${esc(t('back_home'))}</button>
+    </div>`;
+    icons();
+    return;
+  }
+  grid.innerHTML = list.map(i => posterCard(i, i.media_type, true)).join('');
+  icons();
+}
+
 function refreshAllBookmarkButtons() {
   document.querySelectorAll('[data-bm]').forEach(btn => {
     const i = btn.dataset.bm.indexOf('_');
     if (i > 0) btn.classList.toggle('is-saved', isInWatchlist(btn.dataset.bm.slice(0, i), btn.dataset.bm.slice(i + 1)));
   });
+  document.querySelectorAll('[data-fav]').forEach(btn => {
+    const i = btn.dataset.fav.indexOf('_');
+    if (i > 0) btn.classList.toggle('is-fav', isFavorite(btn.dataset.fav.slice(0, i), btn.dataset.fav.slice(i + 1)));
+  });
+  if (state.player.id) syncFavoriteButtons(state.player.type, state.player.id);
+  if (state.ql.item) syncFavoriteButtons(state.ql.item.media_type, state.ql.item.id);
   const curHero = state.heroSlides[state.heroActiveIdx];
   if (curHero) syncAllBookmarkButtons(curHero.media_type, curHero.id);
   if (state.player.id) syncAllBookmarkButtons(state.player.type, state.player.id);
@@ -1934,7 +2057,7 @@ async function openProfileView(username, opts = {}) {
 function renderProfileStats() {
   const isOwn = state.profileMode === 'own';
   const favCount = isOwn
-    ? Object.keys(state.watchlist).length
+    ? Object.keys(state.favorites).length
     : ((state.publicProfile && state.publicProfile.favorites) || []).length;
   document.getElementById('profStatSaved').textContent = String(favCount);
   document.getElementById('profStatWatched').textContent = String(Object.keys(state.watchProgress).length);
@@ -1971,7 +2094,7 @@ function profileDisplayData() {
     bannerURL: state.pendingBannerURL !== undefined ? state.pendingBannerURL : (p.bannerURL || ''),
     banner: p.banner || 'obsidian',
     avatar: p.avatar || 'user',
-    favorites: Object.values(state.watchlist).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)),
+    favorites: Object.values(state.favorites).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)),
     showFavorites: p.showFavorites !== false
   };
 }
@@ -1986,7 +2109,7 @@ function renderProfileView(fillInputs = false) {
   if (d.bannerURL) {
     bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(2,2,3,0.25), rgba(2,2,3,0.88)), url("${String(d.bannerURL).replace(/"/g, '%22')}")`;
     bannerEl.style.backgroundSize = 'cover';
-    bannerEl.style.backgroundPosition = 'center';
+    bannerEl.style.backgroundPosition = 'center 28%';
   } else {
     bannerEl.style.backgroundImage = '';
     bannerEl.style.background = BANNER_THEMES[d.banner] || BANNER_THEMES.obsidian;
@@ -2038,9 +2161,9 @@ function renderProfileView(fillInputs = false) {
     wlRow.innerHTML = `<p class="text-xs text-ivory/45 py-6">${esc(t('prof_fav_hidden'))}</p>`;
   } else {
     const list = d.favorites.slice(0, 24);
-    wlRow.innerHTML = list.length
+      wlRow.innerHTML = list.length
       ? list.map(i => posterCard(i, i.media_type)).join('')
-      : `<p class="text-xs text-ivory/45 py-6">${esc(isOwn ? t('watchlist_empty') : t('prof_fav_empty'))}</p>`;
+      : `<p class="text-xs text-ivory/45 py-6">${esc(isOwn ? t('favorites_empty') : t('prof_fav_empty'))}</p>`;
   }
 
   renderProfileStats();
@@ -2672,6 +2795,10 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
           <button onclick="event.stopPropagation();openQuickLook(${item.id},'${type}')" class="card-action-btn" title="${esc(t('more_info'))}">
             <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
           </button>
+          <button data-fav="${type}_${item.id}" onclick="toggleFavoriteById(event,${item.id},'${type}','${safeTitleArg}','${esc(poster)}','${esc(backdrop)}',${Number(item.vote_average)||0},'${yr}')"
+            class="card-action-btn ${isFavorite(type, item.id) ? 'is-fav' : ''}" title="${esc(t('fav_add'))}">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21Z" transform="scale(0.92) translate(1,0)"/></svg>
+          </button>
           <button data-bm="${type}_${item.id}" onclick="toggleWatchlistById(event,${item.id},'${type}','${safeTitleArg}','${esc(poster)}','${esc(backdrop)}',${Number(item.vote_average)||0},'${yr}')"
             class="card-action-btn ${saved ? 'is-saved' : ''}" title="${esc(t('add_my_list'))}">
             <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>
@@ -3176,8 +3303,7 @@ async function loadPlayerDetails(id, type) {
     if (type === 'tv' && Array.isArray(data.seasons) && data.seasons.length) {
       panel.classList.remove('hidden');
       state.player.seasonsData = data.seasons.filter(s => s.season_number > 0);
-      document.getElementById('seasonSelect').innerHTML = state.player.seasonsData.map(s =>
-        `<option value="${s.season_number}" ${s.season_number === state.player.season ? 'selected' : ''}>${esc(s.name || ('Season ' + s.season_number))}</option>`).join('');
+      renderSeasonMenu();
       renderEpisodes(state.player.season);
     } else panel.classList.add('hidden');
     syncAllBookmarkButtons(type, id);
@@ -3190,11 +3316,52 @@ async function loadPlayerDetails(id, type) {
   } catch (err) { console.error('Failed to load details', err); }
 }
 
-function onSeasonChange() {
-  const s = parseInt(document.getElementById('seasonSelect').value, 10) || 1;
+function seasonDisplayName(s) {
+  const found = (state.player.seasonsData || []).find(x => x.season_number === s);
+  if (found && found.name) return found.name;
+  return isAr() ? `الموسم ${s}` : `Season ${s}`;
+}
+function renderSeasonMenu() {
+  const menu = document.getElementById('seasonMenu');
+  const label = document.getElementById('seasonDropdownLabel');
+  if (label) label.textContent = seasonDisplayName(state.player.season);
+  if (!menu) return;
+  menu.innerHTML = (state.player.seasonsData || []).map(s => {
+    const active = s.season_number === state.player.season;
+    const eps = s.episode_count || 0;
+    return `<button type="button" onclick="selectSeason(${s.season_number})"
+      class="season-item ${active ? 'active' : ''} w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl border border-transparent hover:bg-white/[0.07] transition-all text-start">
+      ${s.poster_path ? `<img src="${IMG_POSTER}${s.poster_path}" alt="" class="w-9 h-[52px] rounded-lg object-cover border border-white/10 shrink-0" loading="lazy" />` : `<span class="w-9 h-[52px] rounded-lg bg-white/[0.05] border border-white/10 shrink-0 flex items-center justify-center text-gold text-sm font-black">${s.season_number}</span>`}
+      <span class="flex-1 min-w-0">
+        <span class="block text-sm font-extrabold text-ivory truncate">${esc(s.name || seasonDisplayName(s.season_number))}</span>
+        <span class="block text-[11px] font-semibold text-ivory/45 mt-0.5">${eps ? eps + ' ' + (isAr() ? 'حلقة' : 'episodes') : ''}${s.air_date ? ' · ' + esc(String(s.air_date).slice(0, 4)) : ''}</span>
+      </span>
+      ${active ? '<i data-lucide="check" class="w-4 h-4 text-gold shrink-0"></i>' : ''}
+    </button>`;
+  }).join('');
+  icons();
+}
+function toggleSeasonMenu(ev) {
+  ev.stopPropagation();
+  const menu = document.getElementById('seasonMenu');
+  const open = menu.classList.toggle('hidden') === false;
+  document.getElementById('seasonDropdownChevron')?.classList.toggle('rotate-180', open);
+  if (open) renderSeasonMenu();
+}
+function closeSeasonMenu() {
+  document.getElementById('seasonMenu')?.classList.add('hidden');
+  document.getElementById('seasonDropdownChevron')?.classList.remove('rotate-180');
+}
+function selectSeason(s) {
   state.player.season = s; state.player.episode = 1;
+  closeSeasonMenu();
+  renderSeasonMenu();
   renderEpisodes(s); updatePlayerIframe();
 }
+function onSeasonChange() { selectSeason(state.player.season); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#seasonDropdownWrap')) closeSeasonMenu();
+});
 function renderEpisodes(seasonNum) {
   const so = state.player.seasonsData.find(s => s.season_number === seasonNum);
   const count = (so && so.episode_count) || 12;
@@ -3298,13 +3465,53 @@ function applyLanguageUI() {
   syncAccountUI();
 }
 
+async function refreshStoredMetadata() {
+  const stores = [
+    ['watchlist', 'cinevex_watchlist'],
+    ['favorites', 'cinevex_favorites'],
+    ['watchProgress', 'cinevex_progress']
+  ];
+  const jobs = [];
+  stores.forEach(([prop]) => {
+    Object.entries(state[prop]).slice(0, 60).forEach(([key, item]) => {
+      const i = key.indexOf('_');
+      const type = key.slice(0, i);
+      const id = key.slice(i + 1);
+      if (!id || (type !== 'movie' && type !== 'tv')) return;
+      jobs.push(tmdb(`/${type}/${id}`).then(d => {
+        item.title = d.title || d.name || item.title;
+        if (d.poster_path) item.poster_path = d.poster_path;
+        if (d.backdrop_path) item.backdrop_path = d.backdrop_path;
+      }).catch(() => {}));
+    });
+  });
+  await Promise.race([
+    Promise.all(jobs),
+    new Promise(r => setTimeout(r, 5000))
+  ]);
+  stores.forEach(([prop, lsKey]) => safeSet(lsKey, JSON.stringify(state[prop])));
+  if (window.CinevexAuth && state.user) {
+    Object.entries(state.watchlist).forEach(([k, item]) => window.CinevexAuth.queueWatchlistSync(k, item));
+    Object.entries(state.favorites).forEach(([k, item]) => window.CinevexAuth.queueFavoriteSync(k, item));
+  }
+}
+
 async function toggleLanguage() {
   state.lang = isAr() ? 'en-US' : 'ar-SA';
   safeSet('cinevex_lang', state.lang);
   applyLanguageUI(); updateMuteUI(); showToast(t('lang_switched'));
-  if (state.currentView === 'home') await loadHomeView();
-  else if (state.currentView === 'collection') {
+  closeQuickLook();
+  const searchRes = document.getElementById('spotlightResults');
+  if (searchRes) searchRes.innerHTML = `<p class="text-xs text-ivory/45 text-center py-8">${esc(t('spotlight_hint'))}</p>`;
+  await refreshStoredMetadata();
+  renderContinueWatching();
+  renderGenreChips();
+  renderServerButtons();
+  syncAccountUI();
+  if (state.currentView === 'home') { homeLoaded = true; loadHomeView(); } else state.homeStale = true;
+  if (state.currentView === 'collection') {
     if (state.col.key === 'watchlist') renderWatchlistGrid();
+    else if (state.col.key === 'favorites') renderFavoritesGrid();
     else { updateCollectionHeader(); await fetchCollectionPage(1, true); }
   }
   else if (state.currentView === 'profile') renderProfileView(true);
@@ -3334,7 +3541,7 @@ function navigateHome(opts = {}) {
   switchView('home'); setNavActive('home');
   document.title = 'CINEVEX — Cinema Editorial Streaming';
   if (!opts.fromRoute) pushRoute(BASE_PATH + '/');
-  if (!homeLoaded) { homeLoaded = true; loadHomeView(); }
+  if (!homeLoaded || state.homeStale) { homeLoaded = true; state.homeStale = false; loadHomeView(); }
   else renderContinueWatching();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -3476,6 +3683,8 @@ getRedirectResult(auth).catch(() => {});
 
 let currentUser = null;
 let unsubWatchlist = null;
+let unsubFavorites = null;
+let favoritesCloudReady = false;
 let unsubProgress = null;
 let watchlistCloudReady = false;
 let progressCloudReady = false;
@@ -3513,7 +3722,7 @@ function cleanProgressItem(i) {
   };
 }
 function favoritesArray() {
-  return Object.values(state.watchlist)
+  return Object.values(state.favorites)
     .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))
     .slice(0, 200)
     .map(cleanWatchlistItem);
@@ -3532,6 +3741,20 @@ function syncFavorites() {
 
 function applyProfileToState(profile) {
   state.myProfile = profile;
+  if (!safeGet('cinevex_favorites_seeded', '') && Array.isArray(profile.favorites)
+      && profile.favorites.length && !Object.keys(state.favorites).length) {
+    profile.favorites.forEach(i => {
+      if (i && i.id) state.favorites[`${i.media_type === 'tv' ? 'tv' : 'movie'}_${i.id}`] = cleanWatchlistItem(i);
+    });
+    safeSet('cinevex_favorites', JSON.stringify(state.favorites));
+    safeSet('cinevex_favorites_seeded', '1');
+    if (currentUser) {
+      const batch = writeBatch(db);
+      Object.entries(state.favorites).forEach(([k, item]) =>
+        batch.set(doc(db, 'users', currentUser.uid, 'favorites', k), item));
+      batch.commit().catch(() => {});
+    }
+  }
   const p = state.profilePrefs;
   p.handle = '@' + profile.username;
   p.bio = profile.bio || '';
@@ -3641,6 +3864,44 @@ function subscribeWatchlist(user) {
     } else {
       state.watchlist = cloud;
       safeSet('cinevex_watchlist', JSON.stringify(state.watchlist));
+      refreshAllBookmarkButtons();
+    }
+  }, () => syncErrorToast());
+}
+
+function subscribeFavorites(user) {
+  favoritesCloudReady = false;
+  unsubFavorites = onSnapshot(collection(db, 'users', user.uid, 'favorites'), async snap => {
+    const cloud = {};
+    snap.forEach(d => { cloud[d.id] = cleanWatchlistItem(d.data()); });
+    if (!favoritesCloudReady) {
+      favoritesCloudReady = true;
+      const canMergeLocal = !localOwner() || localOwner() === user.uid;
+      const merged = { ...cloud };
+      const toUpload = [];
+      if (canMergeLocal) {
+        Object.entries(state.favorites).forEach(([k, item]) => {
+          const clean = cleanWatchlistItem(item);
+          if (!merged[k] || clean.addedAt > (merged[k].addedAt || 0)) {
+            merged[k] = clean;
+            toUpload.push([k, clean]);
+          }
+        });
+      }
+      state.favorites = merged;
+      safeSet('cinevex_favorites', JSON.stringify(state.favorites));
+      refreshAllBookmarkButtons();
+      if (toUpload.length) {
+        try {
+          const batch = writeBatch(db);
+          toUpload.forEach(([k, item]) => batch.set(doc(db, 'users', user.uid, 'favorites', k), item));
+          await batch.commit();
+        } catch { syncErrorToast(); }
+      }
+      syncFavorites();
+    } else {
+      state.favorites = cloud;
+      safeSet('cinevex_favorites', JSON.stringify(state.favorites));
       refreshAllBookmarkButtons();
     }
   }, () => syncErrorToast());
@@ -3825,9 +4086,11 @@ window.CinevexAuth = {
   async signOutUser() {
     await signOut(auth);
     state.watchlist = {};
+    state.favorites = {};
     state.watchProgress = {};
     state.myProfile = null;
     safeSet('cinevex_watchlist', '{}');
+    safeSet('cinevex_favorites', '{}');
     safeSet('cinevex_progress', '{}');
     safeSet(OWNER_KEY, '');
     refreshAllBookmarkButtons();
@@ -3860,6 +4123,25 @@ window.CinevexAuth = {
     const ref = doc(db, 'users', currentUser.uid, 'watchlist', key);
     const op = item ? setDoc(ref, cleanWatchlistItem(item)) : deleteDoc(ref);
     op.catch(() => syncErrorToast());
+    syncFavorites();
+  },
+
+  queueFavoriteSync(key, item) {
+    if (!currentUser) return;
+    const ref = doc(db, 'users', currentUser.uid, 'favorites', key);
+    const op = item ? setDoc(ref, cleanWatchlistItem(item)) : deleteDoc(ref);
+    op.catch(() => syncErrorToast());
+    syncFavorites();
+  },
+
+  async clearFavoritesSync() {
+    if (!currentUser) return;
+    try {
+      const snap = await getDocs(collection(db, 'users', currentUser.uid, 'favorites'));
+      const batch = writeBatch(db);
+      snap.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    } catch { syncErrorToast(); }
     syncFavorites();
   },
 
@@ -3905,11 +4187,13 @@ onAuthStateChanged(auth, user => {
     ? { uid: user.uid, name: user.displayName || '', email: user.email || '', photoURL: user.photoURL || '' }
     : null;
   if (unsubWatchlist) { unsubWatchlist(); unsubWatchlist = null; }
+  if (unsubFavorites) { unsubFavorites(); unsubFavorites = null; }
   if (unsubProgress) { unsubProgress(); unsubProgress = null; }
   if (!user) state.myProfile = null;
   syncAccountUI();
   if (user) {
     subscribeWatchlist(user);
+    subscribeFavorites(user);
     subscribeProgress(user);
     ensureProfile(user).catch(() => {});
     // If we landed on our own profile URL before auth resolved, refresh it.
