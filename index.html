@@ -1167,6 +1167,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
           </div>
 
           <h1 id="heroTitle" class="hero-display-title text-5xl sm:text-7xl xl:text-[96px] text-ivory drop-shadow-[0_12px_36px_rgba(0,0,0,0.85)]">Loading...</h1>
+          <img id="heroLogo" alt="" class="hidden max-w-[min(560px,82vw)] max-h-[150px] sm:max-h-[190px] w-auto object-contain drop-shadow-[0_16px_40px_rgba(0,0,0,0.9)]" style="object-position:start" />
 
           <p id="heroOverview" class="text-sm sm:text-base text-ivory/80 line-clamp-3 leading-relaxed max-w-xl font-normal"></p>
 
@@ -3421,6 +3422,34 @@ async function loadHero() {
   } catch (err) { console.error('Hero failed', err); }
 }
 
+
+const heroLogoCache = {};
+async function loadHeroLogo(s, type, token) {
+  const key = type + ':' + s.id;
+  try {
+    let logoPath = heroLogoCache[key];
+    if (logoPath === undefined) {
+      const data = await tmdb(`/${type}/${s.id}/images`, { include_image_language: 'ar,en,null' });
+      const logos = (data && data.logos) || [];
+      const pick = logos.find(l => l.iso_639_1 === 'ar')
+        || logos.find(l => l.iso_639_1 === 'en')
+        || logos[0];
+      logoPath = pick ? pick.file_path : null;
+      heroLogoCache[key] = logoPath;
+    }
+    if (!logoPath || token !== state.heroToken) return;
+    const img = document.getElementById('heroLogo');
+    img.onload = () => {
+      if (token !== state.heroToken) return;
+      img.classList.remove('hidden');
+      document.getElementById('heroTitle').classList.add('hidden');
+    };
+    img.onerror = () => { img.classList.add('hidden'); };
+    img.alt = s.title || s.name || '';
+    img.src = 'https://image.tmdb.org/t/p/w500' + logoPath;
+  } catch (e) { /* keep text title */ }
+}
+
 async function setHero(idx) {
   const s = state.heroSlides[idx];
   if (!s) return;
@@ -3438,7 +3467,13 @@ async function setHero(idx) {
   bd.src = IMG_BACKDROP + s.backdrop_path;
   bd.onload = () => { bd.style.opacity = 1; bd.classList.add('is-loaded'); };
 
-  document.getElementById('heroTitle').textContent = s.title || s.name || '';
+  const heroTitleEl = document.getElementById('heroTitle');
+  const heroLogoEl = document.getElementById('heroLogo');
+  heroTitleEl.textContent = s.title || s.name || '';
+  heroTitleEl.classList.remove('hidden');
+  heroLogoEl.classList.add('hidden');
+  heroLogoEl.removeAttribute('src');
+  loadHeroLogo(s, type, token);
   document.getElementById('heroMediaTag').textContent = type === 'tv' ? t('tv_badge') : t('movie_badge');
   document.getElementById('heroRating').textContent = `★ ${(s.vote_average || 0).toFixed(1)}`;
   document.getElementById('heroYear').textContent = (s.release_date || s.first_air_date || '').slice(0, 4);
