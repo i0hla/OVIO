@@ -1700,7 +1700,7 @@ function currentRoute() {
 let homeLoaded = false;
 function handleRoute() {
   const route = currentRoute();
-  const prof = route.match(/^\/@([A-Za-z0-9_]{3,12})$/);
+  const prof = route.match(/^\/@([A-Za-z0-9_]{1,30})$/);
   if (prof) { openProfileView(prof[1].toLowerCase(), { fromRoute: true }); return; }
   const title = route.match(/^\/(movie|tv)\/(\d+)/);
   if (title) {
@@ -1901,7 +1901,12 @@ async function openProfileView(username, opts = {}) {
     if (!opts.fromRoute) pushRoute(profilePath(target));
     document.title = `@${target} — CINEVEX`;
     let prof = null;
-    try { prof = window.CinevexAuth ? await window.CinevexAuth.loadPublicProfile(target) : null; } catch { prof = null; }
+    try {
+      for (let i = 0; i < 50 && !(window.CinevexAuth && window.CinevexAuth.ready); i++) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+      prof = window.CinevexAuth ? await window.CinevexAuth.loadPublicProfile(target) : null;
+    } catch { prof = null; }
     if (state.profileMode !== 'public') return;
     if (!prof) { state.profileMode = 'notfound'; state.publicProfile = { username: target }; }
     else state.publicProfile = prof;
@@ -3862,7 +3867,7 @@ onAuthStateChanged(auth, user => {
     ensureProfile(user).catch(() => {});
     // If we landed on our own profile URL before auth resolved, refresh it.
     const route = currentRoute();
-    const m = route.match(/^\/@([A-Za-z0-9_]{3,12})$/);
+    const m = route.match(/^\/@([A-Za-z0-9_]{1,30})$/);
     if (m && state.currentView === 'profile') {
       setTimeout(() => {
         if (state.myProfile && state.myProfile.username === m[1].toLowerCase() && state.profileMode !== 'own') {
