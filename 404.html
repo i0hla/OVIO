@@ -4484,13 +4484,18 @@ async function playTorboxStream(i) {
       // WEB-DL Dolby audio often passes through untranscoded and browsers play it silent.
       // Forcing a resolution makes TorBox transcode (audio becomes browser-safe AAC).
       if (stream && unsupportedAudio && !stream.is_transcoding) {
-        try {
-          const forced = await torboxApi('stream/createstream', {
-            query: { id: torrentId, file_id: file.id, type: 'torrent',
-              chosen_audio_index: 0, chosen_resolution_index: 0 }
-          });
-          if (forced && forced.hls_url) stream = forced;
-        } catch {}
+        for (const resIdx of [1, 2, 3]) {
+          try {
+            const forced = await torboxApi('stream/createstream', {
+              query: { id: torrentId, file_id: file.id, type: 'torrent',
+                chosen_audio_index: 0, chosen_resolution_index: resIdx }
+            });
+            if (forced && forced.hls_url) {
+              stream = forced;
+              if (forced.is_transcoding) break;
+            }
+          } catch {}
+        }
       }
       if (stream && stream.hls_url) {
         const audios = (stream.metadata && stream.metadata.audios) || [];
