@@ -791,6 +791,28 @@ body.lights-off #playerFrameWrap {
   input, select, textarea { font-size: 16px !important; }
 }
 </style>
+
+<style>
+@media (max-width: 1023px) {
+  #sideRail.mobile-open {
+    display: flex !important;
+    width: 218px !important;
+    z-index: 70;
+    animation: railSlideIn .45s cubic-bezier(0.22,1,0.36,1);
+  }
+  #sideRail.mobile-open .rail-label { opacity: 1; max-width: 140px; margin-inline-start: 12px; }
+  #sideRail.mobile-open .rail-btn { justify-content: flex-start; }
+}
+@keyframes railSlideIn {
+  from { transform: translateX(-24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+[dir="rtl"] #sideRail.mobile-open { animation-name: railSlideInRtl; }
+@keyframes railSlideInRtl {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+</style>
 </head>
 <body class="antialiased selection:bg-[#d4cdc2] selection:text-black">
 
@@ -851,9 +873,9 @@ body.lights-off #playerFrameWrap {
       <span class="flex-1 text-start truncate" data-i18n="search_trigger">Search titles...</span>
       <kbd class="hidden md:inline px-2 py-0.5 text-[10px] rounded-md bg-white/10 text-ivory/60">/</kbd>
     </button>
-    <button onclick="navigateHome()" class="lg:hidden flex items-center" aria-label="CINEVEX">
-      <span class="brand-badge !w-9 !h-9 !rounded-xl">
-        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current translate-x-[1px]"><path d="M7.5 4.9 19 12 7.5 19.1V4.9Z"/></svg>
+    <button id="mobileLogoBtn" onclick="toggleMobileRail()" class="lg:hidden flex items-center" aria-label="Menu">
+      <span id="mobileLogoBadge" class="brand-badge !w-9 !h-9 !rounded-xl" style="transition:transform .45s cubic-bezier(0.34,1.45,0.4,1)">
+        <svg id="mobileLogoIcon" viewBox="0 0 24 24" class="w-4 h-4 fill-current" style="transition:transform .45s cubic-bezier(0.34,1.45,0.4,1)"><path d="M7.5 4.9 19 12 7.5 19.1V4.9Z"/></svg>
       </span>
     </button>
 
@@ -3880,6 +3902,26 @@ function chatText(ar, en) { return isAr() ? ar : en; }
     btn.style.pointerEvents = hidden ? 'none' : 'auto';
   }, { passive: true });
 })();
+
+
+function toggleMobileRail(force) {
+  const rail = document.getElementById('sideRail');
+  const icon = document.getElementById('mobileLogoIcon');
+  const badge = document.getElementById('mobileLogoBadge');
+  const open = force !== undefined ? force : !rail.classList.contains('mobile-open');
+  rail.classList.toggle('mobile-open', open);
+  if (icon) icon.style.transform = open ? 'rotate(180deg) scale(1.15)' : 'rotate(0deg) scale(1)';
+  if (badge) badge.style.transform = open ? 'rotate(-8deg) scale(1.08)' : 'rotate(0deg) scale(1)';
+}
+document.addEventListener('click', (e) => {
+  const rail = document.getElementById('sideRail');
+  if (!rail || !rail.classList.contains('mobile-open')) return;
+  if (e.target.closest('#sideRail') || e.target.closest('#mobileLogoBtn')) {
+    if (e.target.closest('#sideRail button')) setTimeout(() => toggleMobileRail(false), 60);
+    return;
+  }
+  toggleMobileRail(false);
+});
 
 function toggleChatPanel(force) {
   const panel = document.getElementById('chatPanel');
