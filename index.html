@@ -926,6 +926,11 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
         <span id="torboxAcctStatus" class="block text-[10px] font-bold text-white/80"></span>
       </span>
       <span id="torboxNavDot" class="hidden w-2.5 h-2.5 rounded-full bg-white ring-2 ring-emerald-700 shrink-0"></span>
+      <span id="torboxSwitch" role="switch" aria-checked="true" title="TorBox on/off"
+        onclick="event.stopPropagation();toggleTorboxEnabled()"
+        class="relative shrink-0 w-11 h-6 rounded-full bg-black/35 border border-white/40 transition-all cursor-pointer">
+        <span id="torboxSwitchKnob" class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white shadow transition-all" style="width:18px;height:18px;inset-inline-start:3px"></span>
+      </span>
     </button>
     <button id="acctAuthActionBtn" onclick="onAccountAuthClick()" class="w-full mt-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-gold text-[#060608] hover:bg-goldSoft transition-colors">
       <i data-lucide="log-in" class="w-3.5 h-3.5"></i><span id="acctAuthActionLabel">Sign In</span>
@@ -4397,6 +4402,7 @@ async function torboxUnlockVault(pin) {
 }
 function torboxAccountKey(uid) { return 'cinevex-torbox:' + uid; }
 window.torboxOnSignIn = async (uid) => {
+  if (!torboxEnabled()) return;
   if (torboxSession && torboxSession.accountMode) return;
   if (!window.CinevexAuth || !window.CinevexAuth.readTorboxVault) return;
   const vault = await window.CinevexAuth.readTorboxVault();
@@ -4420,6 +4426,7 @@ window.torboxOnSignOut = () => {
 };
 
 async function torboxApi(path, opts = {}) {
+  if (!torboxEnabled()) throw new Error(torboxText('TorBox مطفي', 'TorBox is off'));
   const res = await fetch(TORBOX_PROXY, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -4434,11 +4441,37 @@ async function torboxApi(path, opts = {}) {
 
 function torboxText(ar, en) { return isAr() ? ar : en; }
 
+/* TorBox master switch: off = session cleared, no API calls, section hidden */
+function torboxEnabled() { return safeGet('cinevex_torbox_enabled', '1') !== '0'; }
+function toggleTorboxEnabled() {
+  const next = !torboxEnabled();
+  safeSet('cinevex_torbox_enabled', next ? '1' : '0');
+  if (!next) {
+    try { stopTorboxVideo(); } catch (e) {}
+    torboxSession = null;
+    showToast(torboxText('تم إيقاف TorBox تمامًا', 'TorBox fully turned off'));
+  } else {
+    showToast(torboxText('تم تشغيل TorBox', 'TorBox turned on'));
+    if (state.user && window.torboxOnSignIn) window.torboxOnSignIn(state.user.uid);
+  }
+  syncTorboxUI();
+}
+
+
 function syncTorboxUI() {
   document.querySelectorAll('.torbox-logo-img').forEach(img => { if (!img.src) img.src = TORBOX_LOGO; });
   document.getElementById('torboxNavDot')?.classList.toggle('hidden', !torboxSession);
+  const sw = document.getElementById('torboxSwitch');
+  const knob = document.getElementById('torboxSwitchKnob');
+  const on = torboxEnabled();
+  if (sw) { sw.setAttribute('aria-checked', on ? 'true' : 'false'); sw.style.background = on ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.65)'; }
+  if (knob) knob.style.insetInlineStart = on ? 'calc(100% - 21px)' : '3px';
+  const section = document.getElementById('torboxSection');
+  if (section) section.style.display = on ? '' : 'none';
   const acctStatus = document.getElementById('torboxAcctStatus');
-  if (acctStatus) acctStatus.textContent = torboxSession
+  if (acctStatus) acctStatus.textContent = !torboxEnabled()
+    ? torboxText('مطفي', 'Off')
+    : torboxSession
     ? torboxText('متصل', 'Connected')
     : (torboxVaultExists() ? torboxText('مقفل', 'Locked') : torboxText('اربط حسابك', 'Connect'));
   const sub = document.getElementById('torboxSectionSub');
@@ -4697,6 +4730,7 @@ function torboxParseStream(s) {
 }
 
 async function loadTorboxStreams(force = false) {
+  if (!torboxEnabled()) return;
   const wrap = document.getElementById('torboxStreams');
   if (!wrap) return;
   syncTorboxUI();
