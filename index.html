@@ -899,10 +899,10 @@ body.lights-off #playerFrameWrap {
     <!-- Backdrop or live YouTube trailer -->
     <div class="relative aspect-[16/9] bg-black overflow-hidden">
       <img id="qlBackdrop" src="" alt="" class="w-full h-full object-cover" />
-      <iframe id="qlTrailerFrame" src="about:blank" title="Trailer preview" class="hidden absolute inset-0 w-full h-full border-0" allow="autoplay; encrypted-media"></iframe>
+      <iframe id="qlTrailerFrame" src="about:blank" title="Trailer preview" class="hidden absolute inset-0 z-[5] w-full h-full border-0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="absolute inset-0 bg-gradient-to-t from-[#060608] via-transparent to-black/30 pointer-events-none"></div>
       <button id="qlTrailerToggle" onclick="toggleQuickLookTrailer()"
-        class="hidden absolute bottom-4 ltr:right-4 rtl:left-4 z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/70 hover:bg-gold hover:text-[#09070a] text-ivory text-xs font-bold border border-white/20 backdrop-blur-md transition-all">
+        class="hidden absolute bottom-4 ltr:right-4 rtl:left-4 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/70 hover:bg-gold hover:text-[#09070a] text-ivory text-xs font-bold border border-white/20 backdrop-blur-md transition-all">
         <i data-lucide="play-circle" class="w-4 h-4"></i>
         <span id="qlTrailerToggleText" data-i18n="watch_trailer">Trailer</span>
       </button>
@@ -1062,7 +1062,7 @@ body.lights-off #playerFrameWrap {
     <div id="heroSection" class="relative min-h-[92svh] sm:min-h-[96svh] w-full flex items-end pt-24 pb-12 sm:pb-16 overflow-hidden">
       <img id="heroBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover object-center opacity-0" />
       <div id="heroTrailerContainer" class="hero-video-wrapper opacity-0 transition-opacity duration-1000">
-        <iframe id="heroTrailerIframe" src="about:blank" title="Trailer" allow="autoplay; encrypted-media"></iframe>
+        <iframe id="heroTrailerIframe" src="about:blank" title="Trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       </div>
       <div class="hero-stage-scrim absolute inset-0"></div>
       <div id="heroDim" class="absolute inset-0 bg-[#020203] opacity-0 pointer-events-none"></div>
@@ -1292,6 +1292,25 @@ body.lights-off #playerFrameWrap {
             <div id="detailCast" class="space-y-3 max-h-[420px] overflow-y-auto no-scrollbar"></div>
           </div>
         </aside>
+      </div>
+
+      <div id="trailerSection" class="mt-16 hidden">
+        <h3 class="font-display text-3xl sm:text-4xl text-ivory mb-5" data-i18n="trailer_heading">Trailer</h3>
+        <div class="relative w-full max-w-5xl aspect-video rounded-[28px] overflow-hidden border border-white/12 bg-black shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)]">
+          <img id="trailerThumb" src="" alt="" class="absolute inset-0 w-full h-full object-cover" />
+          <div id="trailerShade" class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10"></div>
+          <iframe id="detailTrailerFrame" src="about:blank" title="Trailer" class="hidden absolute inset-0 w-full h-full border-0"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <button id="trailerPlayBtn" onclick="playDetailTrailer()"
+            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 group">
+            <span class="w-20 h-20 rounded-full bg-gold text-[#09070a] flex items-center justify-center shadow-[0_18px_50px_-10px_rgba(212,205,194,0.55)] transition-transform duration-300 group-hover:scale-110">
+              <i data-lucide="play" class="w-8 h-8 fill-current translate-x-[2px] rtl:-translate-x-[2px]"></i>
+            </span>
+            <span class="text-sm font-extrabold text-ivory" data-i18n="watch_trailer">Play Trailer</span>
+          </button>
+        </div>
+        <div id="trailerChips" class="flex flex-wrap gap-2 mt-4 max-w-5xl"></div>
       </div>
 
       <div class="mt-16">
@@ -1651,7 +1670,7 @@ const I18N = {
     filter_all:'All', filter_movies:'Movies', filter_tv:'TV Shows', load_more:'Load More Titles',
     back_browse:'Back to Browse', servers_label:'Servers:', next_server_btn:'Next Server ↻',
     select_season_ep:'Seasons & Episodes', season_label:'Season', overview_heading:'Storyline',
-    cast_heading:'Top Cast', more_like_this:'More Like This', see_all:'Explore All',
+    cast_heading:'Top Cast', more_like_this:'More Like This', trailer_heading:'Trailer', trailer_none:'No trailer available for this title.', see_all:'Explore All',
     movie_badge:'Movie', tv_badge:'Series', ep_short:'EP', lang_btn:'العربية',
     lang_switched:'Switched to English', no_results:'No results found',
     no_synopsis:'No synopsis available.', titles_count:'titles',
@@ -1679,7 +1698,7 @@ const I18N = {
     filter_all:'الكل', filter_movies:'أفلام', filter_tv:'مسلسلات', load_more:'تحميل المزيد',
     back_browse:'العودة للتصفح', servers_label:'السيرفرات:', next_server_btn:'السيرفر التالي ↻',
     select_season_ep:'المواسم والحلقات', season_label:'الموسم', overview_heading:'القصة',
-    cast_heading:'طاقم التمثيل', more_like_this:'أعمال مشابهة', see_all:'استكشف الكل',
+    cast_heading:'طاقم التمثيل', more_like_this:'أعمال مشابهة', trailer_heading:'التريلر', trailer_none:'لا يوجد تريلر متاح لهذا العمل.', see_all:'استكشف الكل',
     movie_badge:'فيلم', tv_badge:'مسلسل', ep_short:'ح', lang_btn:'English',
     lang_switched:'تم التبديل إلى العربية', no_results:'لا توجد نتائج',
     no_synopsis:'لا يوجد وصف متاح.', titles_count:'عنوان',
@@ -2596,7 +2615,7 @@ function toggleQuickLookTrailer() {
   const frame = document.getElementById('qlTrailerFrame');
   state.ql.showingTrailer = !state.ql.showingTrailer;
   if (state.ql.showingTrailer) {
-    frame.src = `https://www.youtube.com/embed/${state.ql.trailerKey}?autoplay=1&rel=0&modestbranding=1`;
+    frame.src = `https://www.youtube-nocookie.com/embed/${state.ql.trailerKey}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
     frame.classList.remove('hidden');
     document.getElementById('qlTrailerToggleText').textContent = t('hide_trailer');
   } else {
@@ -3241,6 +3260,7 @@ function updatePlayerIframe() {
 
 async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}) {
   document.body.classList.remove('lights-off');
+  if (typeof stopDetailTrailer === 'function') stopDetailTrailer();
   closeQuickLook();
   switchView('player');
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3253,7 +3273,10 @@ async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}
 
 async function loadPlayerDetails(id, type) {
   try {
-    const data = await tmdb(`/${type}/${id}`, { append_to_response: 'credits,similar' });
+    const [data, vids] = await Promise.all([
+      tmdb(`/${type}/${id}`, { append_to_response: 'credits,similar' }),
+      tmdb(`/${type}/${id}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
+    ]);
     state.player.meta = {
       title: data.title || data.name || 'Untitled',
       poster_path: data.poster_path || '',
@@ -3296,6 +3319,7 @@ async function loadPlayerDetails(id, type) {
           <p class="text-[11px] text-ivory/50 truncate">${esc(p.character || '')}</p>
         </div>
       </div>`).join('');
+    renderTrailerSection(vids.results || [], data.backdrop_path || data.poster_path || '');
     const sim = (data.similar && data.similar.results) ? data.similar.results.filter(x => x.poster_path).slice(0, 14) : [];
     document.getElementById('similarRow').innerHTML = sim.map(x => posterCard(x, type)).join('');
 
@@ -3358,6 +3382,54 @@ function selectSeason(s) {
   renderSeasonMenu();
   renderEpisodes(s); updatePlayerIframe();
 }
+
+/* ===================== TITLE PAGE TRAILER ===================== */
+function renderTrailerSection(videos, backdropPath) {
+  const section = document.getElementById('trailerSection');
+  const frame = document.getElementById('detailTrailerFrame');
+  frame.src = 'about:blank';
+  frame.classList.add('hidden');
+  document.getElementById('trailerPlayBtn').classList.remove('hidden');
+  document.getElementById('trailerShade').classList.remove('hidden');
+  const yt = (videos || []).filter(x => x.site === 'YouTube' && x.key);
+  const ranked = [...yt].sort((a, b) => {
+    const score = x => (x.type === 'Trailer' ? 0 : x.type === 'Teaser' ? 1 : 2) + (x.official ? 0 : 0.5);
+    return score(a) - score(b);
+  }).slice(0, 6);
+  state.player.trailers = ranked;
+  state.player.trailerKey = ranked.length ? ranked[0].key : null;
+  if (!ranked.length) { section.classList.add('hidden'); return; }
+  section.classList.remove('hidden');
+  const thumb = document.getElementById('trailerThumb');
+  thumb.src = backdropPath ? IMG_BACKDROP + backdropPath
+    : `https://i.ytimg.com/vi/${ranked[0].key}/hqdefault.jpg`;
+  document.getElementById('trailerChips').innerHTML = ranked.map((v, i) => `
+    <button type="button" onclick="playDetailTrailer('${esc(v.key)}')"
+      class="px-4 py-2 rounded-full text-xs font-bold border transition-all ${i === 0
+        ? 'bg-gold text-[#09070a] border-gold'
+        : 'bg-white/[0.05] text-ivory/80 border-white/12 hover:bg-white/[0.12]'}">
+      ${esc(v.name || v.type || 'Trailer')}
+    </button>`).join('');
+  icons();
+}
+function playDetailTrailer(key) {
+  const k = key || state.player.trailerKey;
+  if (!k) return;
+  state.player.trailerKey = k;
+  const frame = document.getElementById('detailTrailerFrame');
+  frame.src = `https://www.youtube-nocookie.com/embed/${k}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+  frame.classList.remove('hidden');
+  document.getElementById('trailerPlayBtn').classList.add('hidden');
+  document.getElementById('trailerShade').classList.add('hidden');
+  // pause the main stream while the trailer plays
+  const main = document.getElementById('playerIframe');
+  if (main && main.src && main.src !== 'about:blank') { main.dataset.pausedSrc = main.src; main.src = 'about:blank'; }
+}
+function stopDetailTrailer() {
+  const frame = document.getElementById('detailTrailerFrame');
+  if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); }
+}
+
 function onSeasonChange() { selectSeason(state.player.season); }
 document.addEventListener('click', e => {
   if (!e.target.closest('#seasonDropdownWrap')) closeSeasonMenu();
