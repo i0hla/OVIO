@@ -755,6 +755,39 @@ body.lights-off #playerFrameWrap {
   html { scroll-behavior: auto; }
 }
 </style>
+
+<style>
+@media (max-width: 767px) {
+  #topSearchBtn { display: none !important; }
+  #topBar > div { height: 60px; padding-inline: 14px; }
+  #heroSection { min-height: 80svh !important; padding-top: 76px; padding-bottom: 34px; }
+  #heroContent { padding-inline: 18px; gap: 18px; }
+  #heroLogo { max-width: 74vw !important; max-height: 104px !important; }
+  #heroTitle { font-size: 40px !important; line-height: 1.05 !important; }
+  #heroOverview {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden; font-size: 13px !important; line-height: 1.7 !important;
+  }
+  .chapter-btn { width: auto !important; min-width: 118px; padding: 9px 12px !important; }
+  #heroSelectorStrip { padding-bottom: 4px; }
+  #carouselsWrap { padding-inline: 16px; }
+  #carouselsWrap h2, #collectionView h2 { font-size: 26px !important; }
+  .poster-card { width: 118px !important; }
+  .row-track { gap: 12px !important; }
+  #chatPanel {
+    left: 10px !important; right: 10px !important; width: auto !important;
+    height: min(78dvh, 640px) !important;
+  }
+  #profileBanner { min-height: 46vh !important; }
+  #profileHeroName { font-size: 34px !important; }
+  #profileBigAvatar { width: 92px !important; height: 92px !important; }
+  #mobileDock { bottom: max(10px, env(safe-area-inset-bottom)); }
+  main { padding-bottom: 104px !important; }
+  .surface-panel { border-radius: 20px !important; }
+  #torboxSection { padding: 16px !important; border-radius: 20px !important; }
+  input, select, textarea { font-size: 16px !important; }
+}
+</style>
 </head>
 <body class="antialiased selection:bg-[#d4cdc2] selection:text-black">
 
