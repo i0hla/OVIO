@@ -3634,6 +3634,131 @@ const TORBOX_PROXY = 'https://ztshgwpnswcbhmklctib.supabase.co/functions/v1/torb
 const TORBOX_VAULT_KEY = 'cinevex_torbox_vault';
 
 
+
+/* ================= TorBox WASM remux player =================
+   Demuxes the file in-browser (libav-wasm / FFmpeg WASM) and re-encodes
+   Dolby/DTS audio to AAC, so WEB-DL and BluRay both play with sound. */
+let torboxRemux = null;
+async function torboxPlayRemux(directUrl) {
+  const v = document.getElementById('torboxVideo');
+  if (!window.MediaSource) throw new Error('no MSE');
+  // file length via range probe
+  const probe = await fetch(directUrl, { headers: { Range: 'bytes=0-0' } });
+  if (!probe.ok && probe.status !== 206) throw new Error('probe ' + probe.status);
+  const range = probe.headers.get('content-range') || '';
+  const length = Number((range.match(/\/(\d+)$/) || [])[1] || probe.headers.get('content-length'));
+  if (!length) throw new Error('no length');
+  const CDN = 'https://cdn.jsdelivr.net/npm/libav-wasm@0.8.20/build/';
+  const { makeRemuxer } = await import(CDN + 'index.js');
+  const workerBlob = new Blob([`import '${CDN}worker.js';`], { type: 'text/javascript' });
+  const remuxer = await makeRemuxer({
+    publicPath: CDN,
+    workerUrl: URL.createObjectURL(workerBlob),
+    workerOptions: { type: 'module' },
+    length,
+    read: (offset, size) => fetch(directUrl, {
+      headers: { Range: `bytes=${offset}-${offset + size - 1}` }
+    }).then(r => r.arrayBuffer())
+  });
+  const init = await remuxer.init();
+  const codecs = [init.info.output.videoMimeType, init.info.output.audioMimeType].filter(Boolean).join(',');
+  const mime = `video/mp4; codecs="${codecs}"`;
+  if (!MediaSource.isTypeSupported(mime)) { await remuxer.destroy(); throw new Error('mime ' + mime); }
+  document.getElementById('playerIframe').classList.add('hidden');
+  v.classList.remove('hidden');
+  torboxShowCc();
+  const ms = new MediaSource();
+  v.src = URL.createObjectURL(ms);
+  await new Promise(res => ms.addEventListener('sourceopen', res, { once: true }));
+  const sb = ms.addSourceBuffer(mime);
+  sb.timestampOffset = init.timestampOffset;
+  if (init.info.output.duration) { try { ms.duration = init.info.output.duration; } catch {} }
+  const append = data => new Promise((res, rej) => {
+    const done = () => { sb.removeEventListener('updateend', done); sb.removeEventListener('error', err); res(); };
+    const err = e => { sb.removeEventListener('updateend', done); rej(e); };
+    sb.addEventListener('updateend', done);
+    sb.addEventListener('error', err);
+    sb.appendBuffer(data);
+  });
+  await append(init.data);
+  const session = { remuxer, ms, sb, stopped: false, pumping: false };
+  torboxRemux = session;
+  const bufferedEnd = () => {
+    for (let i = 0; i < sb.buffered.length; i++) {
+      if (v.currentTime >= sb.buffered.start(i) - 1 && v.currentTime <= sb.buffered.end(i) + 1) {
+        return sb.buffered.end(i);
+      }
+    }
+    return v.currentTime;
+  };
+  session.pump = async () => {
+    if (session.pumping || session.stopped) return;
+    session.pumping = true;
+    try {
+      while (!session.stopped && bufferedEnd() - v.currentTime < 90) {
+        const chunk = await remuxer.read();
+        if (session.stopped) break;
+        if (chunk.data && chunk.data.byteLength) await append(chunk.data);
+        if (chunk.finished) {
+          if (ms.readyState === 'open') { try { ms.endOfStream(); } catch {} }
+          break;
+        }
+      }
+    } catch (e) {
+      if (!session.stopped) console.warn('remux pump', e);
+    }
+    session.pumping = false;
+  };
+  session.seekTo = async t => {
+    try {
+      const chunk = await remuxer.seek(t);
+      if (sb.buffered.length) {
+        await new Promise(res => {
+          sb.addEventListener('updateend', res, { once: true });
+          try { sb.remove(0, Infinity); } catch { res(); }
+        });
+      }
+      if (chunk.data && chunk.data.byteLength) await append(chunk.data);
+      session.pump();
+    } catch (e) { console.warn('remux seek', e); }
+  };
+  v.onseeking = () => {
+    if (!torboxRemux || torboxRemux !== session) return;
+    const t = v.currentTime;
+    let inside = false;
+    for (let i = 0; i < sb.buffered.length; i++) {
+      if (t >= sb.buffered.start(i) && t <= sb.buffered.end(i) - 2) inside = true;
+    }
+    if (!inside) session.seekTo(t);
+    else session.pump();
+  };
+  v.ontimeupdate = () => {
+    session.pump();
+    if (!v.paused && Math.floor(v.currentTime) % 5 === 0) {
+      saveProgress(v.currentTime, { duration: v.duration || 0 });
+    }
+    torboxSyncControls();
+    if (torboxSubCues.length) {
+      const t = v.currentTime - Number(torboxSubPrefs.delay || 0);
+      const cue = torboxSubCues.find(c => t >= c.start && t <= c.end);
+      const textEl = document.getElementById('torboxSubText');
+      const next = cue ? cue.text : '';
+      if (textEl.textContent !== next) textEl.textContent = next;
+      textEl.style.visibility = next ? 'visible' : 'hidden';
+    }
+  };
+  const saved = state.watchProgress[`${state.player.type}_${state.player.id}`];
+  if (saved && saved.timestamp > 5 && (state.player.type === 'movie'
+      || (saved.season === state.player.season && saved.episode === state.player.episode))) {
+    await session.seekTo(saved.timestamp);
+    v.currentTime = saved.timestamp;
+  } else {
+    session.pump();
+  }
+  v.play().catch(() => {});
+  document.getElementById('playerFrameWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 /* ================= TorBox independent player controls ================= */
 function torboxFmtTime(sec) {
   if (!isFinite(sec) || sec < 0) sec = 0;
@@ -4362,6 +4487,12 @@ function stopTorboxVideo() {
   document.getElementById('torboxSubPanel')?.classList.add('hidden');
   document.getElementById('torboxSubOverlay')?.classList.add('hidden');
   document.getElementById('torboxControls')?.classList.add('hidden');
+  if (torboxRemux) {
+    torboxRemux.stopped = true;
+    const r = torboxRemux.remuxer;
+    torboxRemux = null;
+    if (r) r.destroy().catch(() => {});
+  }
   torboxSubCues = [];
   if (torboxHls) { try { torboxHls.destroy(); } catch {} torboxHls = null; }
   v.pause();
@@ -4473,7 +4604,18 @@ async function playTorboxStream(i) {
       file = videos.find(f => tag.test(f.name || ''));
     }
     if (!file) file = videos.sort((a, b) => (b.size || 0) - (a.size || 0))[0] || torrent.files[0];
-    // TorBox transcoding HLS: converts DTS/AC3/etc audio to browser-safe AAC
+    // Final audio fix: in-browser WASM remux re-encodes Dolby/DTS to AAC.
+    try {
+      const direct = await torboxApi('torrents/requestdl', {
+        query: { token: torboxSession.apiKey, torrent_id: torrentId, file_id: file.id }
+      });
+      if (typeof direct !== 'string' || !direct.startsWith('http')) throw new Error('no direct');
+      showToast(torboxText('مشغّل CINEVEX الذكي — صوت مضمون', 'CINEVEX smart player — guaranteed audio'));
+      await torboxPlayRemux(direct);
+      return;
+    } catch (e) {
+      console.warn('remux failed, HLS fallback', e);
+    }
     try {
       let stream = await torboxApi('stream/createstream', {
         query: { id: torrentId, file_id: file.id, type: 'torrent', chosen_audio_index: 0 }
