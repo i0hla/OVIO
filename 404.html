@@ -90,19 +90,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .drag-scroll { cursor: grab; scroll-behavior: auto !important; }
 .drag-scroll.is-dragging { cursor: grabbing; }
 
-/* Scroll progress hairline */
-#scrollProgress {
-  position: fixed;
-  top: 0;
-  inset-inline-start: 0;
-  height: 2px;
-  width: 0%;
-  background: linear-gradient(90deg, var(--gold), var(--gold-soft), var(--ivory));
-  z-index: 96;
-  pointer-events: none;
-  transition: width 0.1s linear;
-}
-
 /* Theater / Lights-off dimmer */
 body.lights-off::after {
   content: "";
@@ -322,6 +309,10 @@ body.lights-off #playerFrameWrap {
 .season-menu { animation: seasonMenuIn 0.18s cubic-bezier(0.22,1,0.36,1); transform-origin: top; }
 @keyframes seasonMenuIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .season-item.active { background: rgba(212,205,194,0.14); border-color: rgba(212,205,194,0.4); }
+.torbox-btn { background: linear-gradient(135deg, #0ea5e9, #2563eb 55%, #1d4ed8); box-shadow: 0 10px 28px -10px rgba(37,99,235,0.75); }
+.torbox-btn:hover { filter: brightness(1.12); }
+.torbox-card { transition: all 0.2s ease; }
+.torbox-card:hover { border-color: rgba(56,189,248,0.65); background: rgba(14,165,233,0.1); transform: translateY(-1px); }
 .pref-toggle {
   position: relative;
   width: 44px;
@@ -744,8 +735,6 @@ body.lights-off #playerFrameWrap {
 </head>
 <body class="antialiased selection:bg-[#d4cdc2] selection:text-black">
 
-<div id="scrollProgress"></div>
-
 <!-- ===================== FLOATING DESKTOP SIDE RAIL ===================== -->
 <aside id="sideRail" class="hidden lg:flex" aria-label="Main navigation">
   <button onclick="navigateHome()" class="flex items-center justify-center mb-6 w-full" aria-label="CINEVEX">
@@ -808,6 +797,12 @@ body.lights-off #playerFrameWrap {
     </div>
 
     <div class="flex items-center gap-2">
+      <button onclick="openTorboxModal()" title="TorBox" id="torboxNavBtn"
+        class="torbox-btn relative inline-flex items-center gap-2 ps-1.5 pe-3.5 py-1.5 rounded-full text-xs font-extrabold text-white transition-all active:scale-[0.97]">
+        <img class="torbox-logo-img w-6 h-6 rounded-full object-cover ring-2 ring-white/40" alt="TorBox" />
+        <span>TorBox</span>
+        <span id="torboxNavDot" class="hidden absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#060608]"></span>
+      </button>
       <button onclick="surpriseMe()" title="Pick something random"
         class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-gold/20 border border-white/10 hover:border-gold/40 text-xs font-bold text-ivory hover:text-gold transition-all backdrop-blur-xl">
         <i data-lucide="shuffle" class="w-3.5 h-3.5 text-gold"></i>
@@ -1027,6 +1022,23 @@ body.lights-off #playerFrameWrap {
 </div>
 
 
+
+<!-- ===================== TORBOX MODAL ===================== -->
+<div id="torboxModal" class="modal-backdrop flex items-start sm:items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeTorboxModal()" aria-modal="true" role="dialog">
+  <div class="modal-panel relative w-full max-w-md my-auto rounded-[30px] bg-[#060608]/98 border border-sky-500/30 shadow-[0_40px_110px_-14px_rgba(2,80,180,0.55)] overflow-y-auto no-scrollbar max-h-[94dvh] p-6 sm:p-8" onclick="event.stopPropagation()">
+    <button onclick="closeTorboxModal()" aria-label="Close"
+      class="absolute top-5 ltr:right-5 rtl:left-5 w-9 h-9 rounded-full bg-white/[0.05] hover:bg-white/[0.12] text-ivory/75 hover:text-ivory flex items-center justify-center transition-colors">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+    <div class="flex flex-col items-center text-center mb-6">
+      <img class="torbox-logo-img w-20 h-20 rounded-[22px] object-cover ring-2 ring-sky-400/60 shadow-[0_18px_50px_-12px_rgba(37,99,235,0.8)] mb-4" alt="TorBox" />
+      <h2 class="font-display text-3xl sm:text-4xl text-ivory leading-tight">TorBox</h2>
+      <p id="torboxModalSub" class="text-xs text-ivory/50 mt-1.5"></p>
+    </div>
+    <div id="torboxModalBody"></div>
+  </div>
+</div>
+
 <!-- ===================== USERNAME CLAIM MODAL ===================== -->
 <div id="usernameModal" class="modal-backdrop flex items-start sm:items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeUsernameModal()" aria-modal="true" role="dialog">
   <div class="modal-panel relative w-full max-w-md my-auto rounded-[30px] bg-[#060608]/98 border border-white/[0.12] shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] overflow-y-auto no-scrollbar max-h-[94dvh] p-6 sm:p-8" onclick="event.stopPropagation()">
@@ -1230,7 +1242,26 @@ body.lights-off #playerFrameWrap {
             style="position:absolute; inset:0; width:100%; height:100%; border:0;"
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <video id="torboxVideo" class="hidden" controls playsinline
+            style="position:absolute; inset:0; width:100%; height:100%; background:#000;"></video>
         </div>
+      </div>
+
+      <div id="torboxSection" class="mt-5 rounded-[26px] border border-sky-500/25 bg-gradient-to-b from-sky-950/40 to-[#050507] p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <img class="torbox-logo-img w-10 h-10 rounded-2xl object-cover ring-2 ring-sky-400/50" alt="TorBox" />
+            <div>
+              <h3 class="font-display text-2xl text-ivory leading-none">TorBox</h3>
+              <p id="torboxSectionSub" class="text-[11px] font-semibold text-sky-300/80 mt-1"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="torboxRefreshBtn" onclick="loadTorboxStreams(true)" class="hidden px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-500/15 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition-all"></button>
+            <button onclick="openTorboxModal()" class="torbox-btn px-4 py-2 rounded-full text-xs font-extrabold text-white transition-all active:scale-[0.97]" id="torboxSectionBtn"></button>
+          </div>
+        </div>
+        <div id="torboxStreams" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
       </div>
 
       <!-- 2-Column Editorial Details + Vertical Cast Rail -->
@@ -2977,6 +3008,7 @@ function renderGenreChips() {
 async function selectGenre(id) {
   state.activeGenre = id;
   renderGenreChips();
+  syncTorboxUI();
   const track = document.getElementById('genreRowTrack');
   track.innerHTML = Array.from({length:6}, () => `<div class="skeleton shrink-0 w-36 sm:w-44 md:w-48 aspect-[2/3] rounded-[15px]"></div>`).join('');
   try {
@@ -2994,6 +3026,7 @@ const rowBtn = 'row-btn hidden md:flex absolute top-1/2 -translate-y-1/2 z-10 w-
 async function loadHomeView() {
   renderContinueWatching();
   renderGenreChips();
+  syncTorboxUI();
   selectGenre(state.activeGenre);
   loadHero();
   const container = document.getElementById('carouselsContainer');
@@ -3270,6 +3303,7 @@ function updateServerButtonsUI() {
   });
 }
 function selectServer(k) {
+  stopTorboxVideo();
   if (!SERVER_ORDER.includes(k)) return;
   state.player.server = k; updateServerButtonsUI(); updatePlayerIframe();
 }
@@ -3329,6 +3363,7 @@ function updatePlayerIframe() {
 async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}) {
   document.body.classList.remove('lights-off');
   if (typeof stopDetailTrailer === 'function') stopDetailTrailer();
+  if (typeof stopTorboxVideo === 'function') stopTorboxVideo();
   closeQuickLook();
   switchView('player');
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3342,7 +3377,7 @@ async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}
 async function loadPlayerDetails(id, type) {
   try {
     const [data, vids] = await Promise.all([
-      tmdb(`/${type}/${id}`, { append_to_response: 'credits,similar' }),
+      tmdb(`/${type}/${id}`, { append_to_response: 'credits,similar,external_ids' }),
       tmdb(`/${type}/${id}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
     ]);
     state.player.meta = {
@@ -3387,7 +3422,9 @@ async function loadPlayerDetails(id, type) {
           <p class="text-[11px] text-ivory/50 truncate">${esc(p.character || '')}</p>
         </div>
       </div>`).join('');
+    state.player.imdbId = data.imdb_id || (data.external_ids && data.external_ids.imdb_id) || null;
     renderTrailerSection(vids.results || [], data.backdrop_path || data.poster_path || '');
+    loadTorboxStreams();
     const sim = (data.similar && data.similar.results) ? data.similar.results.filter(x => x.poster_path).slice(0, 14) : [];
     document.getElementById('similarRow').innerHTML = sim.map(x => posterCard(x, type)).join('');
 
@@ -3498,6 +3535,407 @@ function stopDetailTrailer() {
   if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); }
 }
 
+
+/* ===================== TORBOX (encrypted local vault + Stremio addons) ===================== */
+const TORBOX_LOGO = 'data:image/jpeg;base64,/9j/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wgARCAKAAisDAREAAhEBAxEB/8QAHAABAAIDAQEBAAAAAAAAAAAAAAYHAQQFAwII/8QAGwEBAAMBAQEBAAAAAAAAAAAAAAEEBQIDBgf/2gAMAwEAAhADEAAAAfyoAAAAAAAAAAAAAAAATapRtnNyIZau1bo6ur12AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO9417gy8aW1qgHP79Km0tevruhiZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG7x52vm5NiUc37AABHPezT2psxixaAAAAAAAAAAAAAAAAAAAAAAAAAAAA+4ix6Obaubk7nPAAAAGCCXL9Saexy/T1AAAAAAAAAAAAAAAAAAAAAAAAAAEvq07gzMbuePgAAAAAB4TNYaGrWGhqePXQAAAAAAAAAAAAAAAAAAAAAAAA7Pl4W9l480q0gAAAAAAAOV6etR6exBrl/AAAAAAAAAAAAAAAAAAAAAAANrni087KsqhmekQAAAAAAAAAItYtU9qbMe97IAAAAAAAAAAAAAAAAAAAAH1EWDSz7YzcjoceYAAAAAAAAAAHyV9e0am0tfQ79AAAAAAAAAAAAAAAAAAABKK9S4cvGkXhXAAAAAAAAAAAAA1euqs0datb+n5zIAAAAAAAAAAAAAAAAA6nn5W5mY86p0MgAAAAAAAAAAAAAA43r7VBp7MMt3QAAAAAAAAAAAAAAAPfnmz8/Ls7PyveIAAAAAAAAAAAAAAAAEPtXKg09nh+3uAAAAAAAAAAAAABknVPPtzMyOp5+QAAAAAAAAAAAAAAAAAHxKuL2nVWjraffYAAAAAAAAAAAAkfhWuDLxpRXqgAAAAAAAAAAAAAAAAAAAaXfdUaOvXd7R+JkAAAAAAAAAAdDjztnMyLBpZ2QAAAAAAAAAAAAAAAAAAAAAcH2sU9qbETs3AAAAAAAAAPWIsqhl2lnZW1zyAAAAAAAAAAAAAAAAAAAAAAAIRbvVFp7HI9fYAAAAAAATSpRt/Mx+x5eIAAAAAAAAAAAAAAAAAAAAAAAAHlM1noadXaGtrddAAAAADu+Ne38zHl9WmAAAAAAAAAAAAAAAAAAAAAAAAAABzu/SpdPXgF3QwkAAAbnHFrZ2RY1HN+4AAAAAAAAAAAAAAAAAAAAAAAAAAAACN+9mntTZjNi0AB9xFi0c21s3J3eeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMEDu6FSaWvzPT1EtrU7gy8bvePgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrz1V+jqVpf1LS9/lZ7gupVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY659tHN5ej41Hp7H0iVZHU2w52fMAAAAAAAAAAAAAAAAAAAAAAAAAAAAABg9L1Ha1Mn078eFF2oNPbzMD385mmH1Lch9QAAAAAAAAAAAAAAAAAAAAAAAAAAAAGbFfZ1cj3sVAOFF2oNPbzMADo1up18/PfoAAAAAAAAAAAAAAAAAAAAAAAAAAAHp5++plbV3PIAHCi7UGnt5mAAB387qd4E9CuAAAAAAAAAAAAAAAAAAAAAAAAAxMe2jm7Wll/U8AADhRdqDT28zAAAH3EyzG6mmI9+AAAAAAAAAAAAAAAAAAAAAAAA+rlPb1cj09PAAAAcKLtQae3mYAAAA2fKZvg9SnKZAAAAAAAAAAAAAAAAAAAAAA9/DZ1cjYs0wAAABwou1Bp7eZgAAAADqVOp58/PapAAAAAAAAAAAAAAAAAAAAMd8bGnl7N/NygAAAADhRdqDT28zAAAAAAySLL6nWDO74gAAAAAAAAAAAAAAAAAMTHrfz9rTyvvrzAAAAAA4UXag09vMwAAAAAAPTmZhizMcWfXkAAAAAAAAAAAAAAAAJbauZ1cPhe2KAAAAAABwou1Bp7eZgAAAAAAAbnhM4wepLmMgAAAAAAAAAAAAAA6/t7W9p7M0tXaG6/OuAzgAAAAAAOFF2oNPbzMAAAAAAAADsUup58/PWqAAAAAAAAAAAAANnrq0tLWsm9p+szhH5x6/L9Z5AAAAAAAcKLtQae3mYAAAAAAAAAySfJ6m+FO35AAAAAAAAAAAMlgXtG2NLX6HfoBoq/516/MQAAAAAABwou1Bp7eZgAAAAAAAAAD14mZ4fUvx33AAAAAAAAAAdGzF7an0ki9rIAEanKoyfz4AAAAAAAcKLtQae3mYAAAAAAAAAAA3q8zrA6kWcAAAAAAAAennsauTObly6OfugABBJ+dqKfiwAAAAAABwou1Bp7eZgAAAAAAAAAAADuZ/U7wJ6dYAAAAABjrn20c3a0cv6nmxo+ntKPrwABVs/I1zPy4AAAAAAA4UXag09vMwAAAAAAAAAAAAPqJlWRM2w52PMAAAAPu7S2tTI9PTxAtuPs57H0YAApfr4SHsQAAAAAAAcKLtQae3mYAAAAAAAAAAAAAHv5zNcLqWZL6gAAFivtauR72aiAAvCPv5RGuAAKA6/N+MogAAAAAADhRdqDT28zAAAAAAAAAAAAAAA6VXqd/Pz3aIDHpxsaeTs3s/KAAEv0Nx+l9JbAA+Ufm7r8t8nAAAAAAAA4UXag09vMwAAAAAAAAAAAAAAAJBm9TrBdWznbWnlfU8AAAerv9I8/qX0kADmKn566/NAAAN1YsmPqa0n5TUeIAAHCi7UGnt5mAAAAAAAAAAAAAAAAJP41LUpYYAAAHYXv0Bz+kAACKzj0jPwIAHu9bFj6axI+m5apQfX5yAAAOFF2oNPbzMAAAAAAAAAAAAAAAASfxp2pSxAAAAJc2rq5+8AAFfz81U8/HAfbqex9HZcfU7qwK7n5iq5+QAAAHCi7UGnt5mAAAAAAAAAAAAAAAAJP407UpYgAAAFhx9NasfYAACqJ+Or6fmspmjds7n6zqrgApLr4KKMYAAAcKLtQae3mYAAAAAAAAAAAAAAAAk/jTtSliAAAAWxH2VgR9IAAKS6+B+UWjz9d3miAB5ufzl1+X+DzAAAHCi7UGnt5mAAAAAAAAAAAAAAAAJP407UpYgAAAF3R99Ko2AABw2f3GgAABGmVRnX58AAABwou1Bp7eZgAAAAAAAAAAAAAAACT+NO1KWIAAAB+g+f0rqrgAAAAAArGfk61n5UAAADhRdqDT28zAAAAAAAAAAAAAAAAEn8adqUsQAAAfbr9Jc/qX26AAAAAAFE9fnkdZgAAAHCi7UGnt5mAAAAAAAAAAAAAAAAJP407UpYgAAA6q5+g+f0oAAAAAAazy/OXX5h8uQAAAOFF2oNPbzMAAAAAAAAAAAAAAAASfxp2pSxAAABK2xdvP3wAAAAAAiE4lLT8IAAAAOFF2oNPbzMAAAAAAAAAAAAAAAASfxp2pSxAAABYEfSWxH2QAAHi866n5iyI+p+3QAqifjq+n5oAAAAcKLtQae3mYAAAAAAAAAAAAAAAAk/jTtSliAAAC1Y+wsOPpgAMIg84FYT8lzlb9Jc/qXu9ABQHX5vxlEAAAAcKLtQae3mYAAAAAAAAAAAAAAAAk/jTtSliAAAC64+8lsbQAjTKqrr4/gs4YP0dz+n7b3A56t+d+/zJAAAAAcKLtQae3mYAAAAAAAAAAAAAAAAk/jTtSliAAAD9Ac/pHYXhylOrevkYcwwAP0Rz+m9BZAg8/P0/PxIAAAAHCi7UGnt5mAAAAAAAAAAAAAAAAJP407UpYgAAH1M/pLj9S8XFaz8rX8/N+bkAAfoPn9K6q4BT3XxEIYAAAAAHCi7UGnt5mAAAAAAAAAAAAAAAAJP407UpYgAAHRWrGj6etJ+V03gAAAL+5/R+0vjCPzx1+Z89WAAAAA4UXag09vMwAAAAAAAAAAAAAAABJ/GnalLEAAAAAAAASvnj9E77SHGUaA6/NwAAAABwou1Bp7eZgAAAAAAAAAAAAAAACT+NO1KWIAAAAAAAAL15/QpG1BXs/NVTPxwAAAAA4UXag09vMwAAAAAAAAAAAAAAABJ/GnalLEAAAAAAAAF4c/fyhrilevg4ixQAAAABwou1Bp7eZgAAAAAAAAAAAAAAACT+NO1KWIAAAAAAAALrj7yWxtfDn85dfmGu8gAAAABwou1Bp7eZgAAAAAAAAAAAAAAACT+NO1KWIAAAAAAAALmj7qZRuRxl0V3+eoAAAAADhRd/OPp97JbmJt+lcAAAAAAAAAAAAAAASfxp2pSxAAAAAAAABccfcTWN6tJ+UrKflAAAAANd6VNH1FWx9NrPTKO1ZzJDayPXrzAAAAAAAAAAAAAAEn8adqUsQAAAAAAAAW9H2s6j6GjOvz6NMoAAADCa8b1N8/XctZAA9Z4kFvH7dnMygAAAAAAAAAAAAASfxp2pSxAAAAAAAABbEfZTmPoPzj1+X/DkAAARdpUrz9jFWmAAABt915Jcxel7UgAAAAAAAAAAAAJP407UpYgAAAAAAAAtSPsOwu0nPwQAAHMWabj62u438JAAAAAHU9qMkuYuz34AAAAAAAAAAAASfxp2pSxAAAAAAAABaEfW6TwryfmQAPF3VkfTVLH1Os9AAAAAAAPpHcs5cgt5H3PAAAAAAAAAAAEn8adqUsQAAAAAAAAWXH1UPnF4jPAEDblMc/XcZcAAAAAAAAA9uvKRW8fs2M4gAAAAAAAAACT+NO1KWIAAAAAAAAJxH0EInAwgR1oUtz9hDmsAAAAAAAAAABu+lWS3MXf9agAAAAAAAAAk/jTtSliAAAAAAAADeWNFX0HvUEfV1pH0fwkAAAAAAAAAAAAdf3z5HcxvfrxAAAAAAAAEn8adqUsQAAAAAAAAfDqsY+jqGPq9J7AAAAAAAAAAAAAAfc896zld61k/U8gAAAAAACT+NO1KWIAAAAAAABC2xS3P2HAXgAAAAAAAAAAAAAAANjrxkdzG63vngAAAAAASfxp2pSxAAAAAAAOGu0vz9fB20AAAAAAAAAAAAAAAAABv+tSS3MTd9KwAAAAAEn8adqUsQAAAAADUetRx9VV8fS+ToAAAAAAAAAAAAAAAAAADKOxYzpFbxvbrzAAAAAk/jTtSliAAAAAfKa3j6Gno+s5ywAAAAAAAAAAAAAAAAAAAAB6Tx37WT3bWVlAAAAEn8adqUsQAAAARJq0rz9hGmiAAAAAAAAAAAAAAAAAAAAAABtd+EkuYvT9qIAAAk/jTtSliAAADkrdMx9dAI3MJAAAAAAAAAAAAAAAAAAAAAAAAHS9qUkt4u36VwABJ/GnalLEAAGu9Koj6eqY+o8HYAAAAAAAAAAAAAAAAAAAAAAAAAGUduzmSG3j+k8ACT+NO1KWIAMJr5u01z9dyloAAAAAAAAAAAAAAAAAAAAAAAAAAAD1nzkNvI7VnMygSfxp2pSxAIy0qU5+wijUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3O68kuYvR9qUn8adqUsTmrFOx9bXMfQfKQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB1fehYvr85t1PSpI+p1XqAAAAAAAAAAAAAAAB//xAAsEAABAwMCBgMBAAMAAwAAAAAEAgMFAAEGMFARIDEzNUAQEhMUISNgJCU0/9oACAEBAAEFAthisWJOoSFDCYlcOSuiBnRXf+AjYUqUVF42LG8hgDEg3K4i8LV7cL74IG8c7FYe0xSU2Qnmk4EWUtKY8VF70lF3FRWHuO0KIyE1pSuJjmUdGkRzm7RWNEyNRsMLFp1XmGyG5XDqeZWO5uUdEkya4rFxgPSPjB5JuVxQgLcBxnS3YrDkopttLSPUlMdFk6k4IqLvtdrXVeKxF4mgwWI9r172sq0riDJNGAvgO7RF48VJ1GQQsXb2yBmi2pXDlopxtTS9kAjCJJyKxQcPYJGJGlESuLkx+xMsOEORWHUyygdvYpTGRZGpKGJi1e71qKxMgygY0eNb2VaEuJlcPbdooR4J32oyCKlLxePCxm1FhMnNSuIOsUpN0K9YMB892LxFkarW4W2yShRZS0rjZUb6jbanVxWHKXQ4zQjW4SuKjHVIRRMYv0IrFyT6j4kaMRubrSHkSuHWVT47grmpGwxUoqKxoWO3g2PHkG5XEnxavbhfQFDeNdisPbZpCLNp3qUgBZS0pj5UXzJTdaorD3XqFDZBa33rUriTBdHRxEc58RWNlSVRsKLFp/4F9hsluVw69qcHcZWDLPCWDkWTbf8ABJaveiE2s8npa/C4U6tqmCGyUb8lF1UlFk/BPeT0+GnlsLCnkrpKrKtvVrXVSWrW5Ce8npyCHPB3CmGSt5S1zE95PTmCmHhaEOZMtuiW7qpKbJtzE95PTnSq6LhTykU08h9G4JTddJbsnRJ7yemiwQ4MsKdQ7Vr8bbZbiqktWtpk95PTTDkXgrhyrJm1pa41a3DUJ7yemqFNOj0MY0WnZkt3VSU2TrE95PTWQtTagp7hTbiXUbFF40VI1NR7Ecbrk95PT0BynRFhTjT+wR8UTJrisXGA+J5z9ZfXJ7yenpBybwdBybJnuDjOluxeHJRTbaWUfBLn6ka5PeT09QKccZocpopHr2txvF4i8TQYDEe18nO/iH6BPeT09Vt1bKwp616QuzifUjg1SJkZBCxduXI3Pzh/QJ7yenrimuhqCmmifS60lmsVa+8rzZe79QPQJ7yenshSzwlCSDJttZLV71a1k2rDW/8AdzZk7xd9AnvJ6e1a/wBbhTq26ZfbIRpJRdVJRZPJh7X1B5sqc+8t6BPeT09xl9Y6wp5K6teyrc1rXVSWrW5sab/OH5plz9ZX0Ce8np7wh7wdwpdkvlSzXTnjW/xj+VV/rZxf6OegT3k9NgCmXhaFOZLSlu6qSmydBtH6OWtwtyybv4x/OKE8a5H4o0zRblniecnvJ6bDjvk9GHb/AFlObJnPziOVlhwlyOxKmWGxm5oj+WL0Ce8npsOO+T0cWb+8vzZi7wE+UIU4qOxRx2hQmQm/jMSPqxoE95PTYcd8no4c3xI5sxc4lVb/ADUdi5BVAxg8cnkyYj95XQJ7yemw475PRw5vgJzZO5+kvHY6SfUfCjR1uVa7Nofdu+9oE95PTYcd8no4y3+cPzNw4yCufIiP54nRJ7yemw475PRimvxjdbMSP86JPeT02HHfJ6CE/daU/VOtkBH9Etok95PTYcd8noRTf6yWsS9YcdSrrVok95PTYcd8noYw3+kvrZQR+MXpE95PTYcd8noYe3xL53nkDokcspF+KOTMCfuTpE95PTYcd8noYc3wG5b34WkspZGow989ymP8sckwR/VJ6RPeT02HHfJ6GLt/SI5JKfGjqkZomSv8X6Cf5F+ZAj+ULTJ7yemw475PQh2vxi/g6THjkSWSkGc0ffiD85aR+cfpk95PTYcd8nz2t9rtp/NsgloRuSyxblLWp1fNFX4xnzlpH6SGmT3k9Nhx3yfPHpss+Syttqii3jXNCFvxivk8j+o3TJ7yemw475P0oG/GI+Jgn+WN1Ce8npsOO+T9LHb8Yb4zAj6jahPeT02HHfJ+ljV+MN8ZQR+0rqE95PTYcd8n6WL34xFKVZCSHrkEahPeT02HHfJ+lil+MVWQEfzROqT3hzlsUwUgjYcd8n6WJeLrMSP8ab5DQrUvm1704Q68urX4UPJKTTbqXU+9jvk/SxC//r6yIj+iW0ePCpfMRw6PkyZJ3lQ4ppQ8lZVWvxt7mO+T9LDr/wDhvu2YZWu7i9CWyISJtLZGXLaTBK2LjnIe9zHfJ+lhv/z5OR+EVznSQ8a1L5kQZV78b6g562aZIQ/b2cd8n6WG3/15gR9n+V11DDcvm1k0QS6W7r2vdNx5K9qQtLifXx3yfpYZepoj+qU5JfLhY+pGXKlXPTbdUyoeSSv18d8n6WNk/wArPX5lJ0SJtL5OXKewwW4xTBrb/q475P0mSPyGow5gBqXzR0ilKutXtDyC2qafQ9b0sd8n6S1pbRL5q2zRRjxzvupVdFx5Okqsu3oY75P0ZfKhIypObKll7C0+tm48ghz0Md8nrycyLEol8sKktmYMcYpgtt/Wx3yeqSWyE1L5stynHFOr2geRUim3UPJ08d8np3vZNpfM2RqNkCJF3a0LU3ceSterXsq2jjvk9KWyUSKqVny5a+3skLYuOeh7Rx3yehISo0W3L5eSdug5y2aYJQ/z475PmffbGal82p59whzdbX4UPJXTTbiXU8mO+T5OlS+YDhVIShMm7vLbimlDySVVa/H5x3yfzK5CJE2lskLlt+YKWxQ5yH/jHfJ0dIjxzUvmT5VXvdV/+AHPW1WOGs/3S+bJRRJTpjuw/wD/xAA2EQABAgQCCQMDBAICAwAAAAACAQMABBEhBTESICIwMjNAUFEQE2FBcaE0YIGRI0JDsVLB8P/aAAgBAwEBPwHsLs2DdhusG84a1VYanaWcgSQ0qP7BdfBrOHZk3LZJqA4Ta1FYanBKx278ZiCVKHZxSs3Geu1MG1llDUwDv370q0zh2cRLNwRka1LdtTZBYrpDbguJUV7u7Mg3bNYceN3i3yEorVIanfo5CKhJVO5uPA1xQ7NG5ZLJ0TbpNLUYamxOxWXuBEgJUodnFWzcKqrdelamTat9IafB3Ltrs4I2C8G4Ti1LqWpwhsd4BwXEqPaXZgGrfWHXzdzy6wSUFqMNTiLZyEVFunZXHRbSpQ7NkdhsnYG3ja4Yamgcstl7EpIKVWHZ36NwqqS1XsbU0bdlukNvA7w9e7NiFhusOOE6tSXsyWyhqcVLOQJiaVHq3Xwazzh2YN37dqAyBajDU4hWO0Z9ObgtpUlh2cIrBbtzT5tZQ1Mg7bJekVUS6w7Oolm4IlNal3FqbNuxXSG3QdTZ6F2aBuyXWHHTd4u6IqpdIanfo5AkhJUd648DXFDsyblsk7wDhNrUVhqcE7HbdEYglSh2cVbNxn3tqYNrLKGpgHfvrZQ7OINm4IyNakvf2psgsd0gHBcSor6uzIN2zWHHzdz/AGEJKK1SGp36OQhIqVSFW/7DVURKrDs59G4AyVKqsLn6V/YDs0IWG6w46Ti1L0b4YXP9gOvg1nDswbtvpqN8MLnq17yZiCVJYdmyKwW1m+GFz1691W11h2cRLNwRKa1LXb4YXPc17k7Mg3ZLrDjpu8W5b4YXPdV7e48DXFDsyblksm7b4YXPeV7WRICVKHZxVs3Fa57xvhhc99XtDs2I2C8GZGtSXfN8MLn3RqVNy62SMU2HvaHJE6Bvhhc+hr2Ftk3eGGpUG7rdfTEC05o16Bvhhc+jr1oiprQYak0S7kIlLJ6ulpuEXlegb4YXPpa9U1JkVztAALaUHUmD0GiLwnQt8MLn20FE3UardYaYBrLWxM9GVPoW+GFz6ivRm4LaVJYdmyKwWjCB0pqvhF18bOjAj5XoW+GFz6qu/VUS6w7OfRuCJSWq+mBjtGWvjh7QB0LfDC59ZXeOzQhYbrDjpOrtamCBRki8rr4uWlNU8J0LfDC59bXcuPA1nDsyblsk1sKHRlB+deeLTmXF+ehb4YXPr66pmIJUodm1KwW3EqOgwA/Gsq0SsEWkSl0LfDC59hrC2vDs4iWbgiI1qW4EdIkGEtrTZ+2wZfG4ZYcfLRbSsS2DgG0+tf8AqHjQ3CJNw3wwufYpvlbqSHTmW0+dfFi0ZUvnWbbN0tEEqsSuDf7TC/xDbYNDoglEifd9qWMty3wwufYprlbrCB0ppF8IuvjZ0aAfK6gipLQYlsHM9p+yeIZYbYHRbSnrjbtAFvzuW+GFz7FNcrdYGP8AkMtfGyq4A/HrK4S69tO7KfmJeUZlko2mrizvuTSp4tuW+GFz7FNcrdYINGiLyuvixaU0vxSJXDHpi67KRLSLMrwpfzrESCiksOGrhqa/Xct8MLn2Ka5W6wkdGVH51xkWRdV5UqS7jE3falS+bbpvhhc+xTXK3UmGhLgPxv8AHHeBr+d03wwufYprlbkU0lpCJRKb/EnPdmi+Lbpvhhc+xTXK3MmOnMAnzv3TRsFNfpCqpLVd03wwufYprlbnCR0ppPiu/wAXd9uWUfO7b4YXPsU1ytzgg/5TL43BmLaaRrRImsZ/1l/7gbpq427VwW/G7b4YXPsU1ytzgY/4zL51somsXba2WtpfxD8w7MLpOL6N8Cas6770wZbtvhhc+xTXK3OEDoyqfNdWaxFmWtmXiJmfemrEtE8ajPLH7aky57LJOeN43wwufYprlbmSDQlgT49Zibalkq4sTWKuv7IbKfnWlrsh9k1MZc0WEDyu8b4YXPsU1ytwiVWkCmiiJDroMjpOLRImsYItmXt8wRKa6RLfXk7y7f2TUxl3SfQPCbxvhhc+xTXK3EsiK+CL5iaxgA2WLr5+kOvOPlpOLXcyH6Vv7aky57zxOeV3jfDC59imuV0eHfpW/t6zrvsy5lvW+GFz7FNcro8M/SB/99fXG3aNi353rfDC59imuV0eFfpA/n/v1xZ33JlU8b1vhhc+xTXK6PCP0qfz6KuilVhw/dNTX671vhhc+xTXK6PB/wBL/K+mJO+1Kl823zfDDsqDt8lh1g2s+wzXK6PBv038+mOO8DX87wGydLRBKrErg1NqY/qBbAE0RT0zh6SQrt2gwJtaEnXzXK6PBeQv39MTc92aL4tu5XCXHtp3ZT8wxLtS46LaaxAJpQodklS7cKlLL1s1yujwTlF94cNGwU1+kESkuku5lZB6aulk8xK4ezK3S6+d06wDvFDsqbd0unWTXK6PA+Wf3jFnfbllTzbcMS7swWi2lYlcIba2ndpfxvnZQHLpZYcZNri6qa5XR4HwufxGNu1MW/F9YRI10RSqxK4Mq7Ux/UNtg0OiCUToFRFssOySLduCFQWhdRNcro8D/wCT+P8A3E+77syZasrhTr+0eyn5iXlWpZKNp0hti4lCSHZMhuF+nmuV0eFu+yDx+E1JaSemuBLeYlcNZlr5l1DsuDucOyxtX+nSzXK6MHdBsw/8qejTLj5aLaViVwcA2n7r4+kIiJZOrekxO42WHGjaWhJ0c1yujRFJaJErg5HtP2+IaaBkdFtKJ1yihJRYekvq3CiorRehmuV0Urhj0xtLsjEtJsyqbCX89icaB1KEkOyZBcbp0E1yugl5R6aX/GkSuFtS+0W0XZnZYHfvDsubWeW+muVvm2jeLRbSqxK4OI7Uxf4gRQUoPaXpMSuFoNsm1oSbya5W8S9kiVwhxzaesn5hlhtgdFtKdsIUNKFD0kqXbhUVFou6muVu5XDnpm+Q+YlpFmV4Uv57g4yDqbUOyht3S6bma5W5YlnZlaNpErhTTO05tL+O6OyoO3yWHWDa4tea5WuAE4WiCVWJXBv9pj+oABbTRFKJ3alc4dkkW7cGBAtCTVmuVrSuEuvbTuyn5hiWalh0W070YCaUJIdklG7d4pT1muVqSsg9NXFKJ5iVw9mVul189+dYB3OHZU2r5p6TXK9GWHJgtFtKxK4Q21tPbS/iKU/YLsoDl0ssTsu4IaNIlcHVdqY/qG2waHRBKJ2L/8QAKREAAgECBgICAgMBAQAAAAAAAQIDACEEETEyQFAgMEFgBRASUnEikf/aAAgBAgEBPwHoZMQqWF6aV2OZNR4r4egwYZj6DJKsetSTtJ/ngrshzWo8SGs3fMwQZmpMUTZPRHM0elRzLJ3WlSYoCyUzFjmfXHiWWzXpHV7r28mIVLfNSStJr7gStxUeK+HoEG47N5Fj1qTEM9hbhJI0e2o8SrWa3YFgozNSYr4Sic7nixztHUcyyadbJiQtlpnZzm3JjxJWzUrq4zXqZJ1jqSZpNeYrFTmKjxWdnoHPTpXkVN1SYlmstugSRo9KjxCvY2PREhbmpMV8JRJNz0ceIZLfFJKsmnPkxKrZb08jPu6bSo8URZ6VgwzHLkmWPWpJ2k6pWKHNajxQNn5DOqDNqkxJay9dHK0elRzrJ/vEJy1qTFfCUWLHM9jHiGSxvSSLJt4MmIVLC9PI0mvaAkXFR4r4egQwzHtklWPWpJ2e3x3CuyXWo8SGs1vUzBBmakxRNkrXu45mjqOZZPOTFAWSmYuc27+PEstmvSOrjNf3JOqVJK0mv0IErcVHivh6BBuKmwcc19DU2Hkg3fQgCxyFR4T5krICw/RGdjU/49WvFanjaM5OO/jwrNdrUiLGMl8njWQZMKn/AB7LeK9EZWPdxwPJpUcCR6a+qbDxz7hU+DkhvqO4RGkOS1HhVW7X90+CjlutjUsDwn/sdoATYVHhPmSgAoyHAIDDI1P+PBvFTIyH+LDsY8Mz3NhSRrHt4kkSSjJxU+AZLx3HXRwtJpUeHSO/zyJsLHPrrU2EkhvqOqVGc5LUeFAu/MnwKSXSxqWF4Tk46bWo8ITd6VQgyXnMocZNU/4/5i/8plKnJujjw7Pc2qOJY9OilhSYZOKnwLx3S46BImk0qPDql/npp8JHNfQ1NhpINdOYqljkKjwoF3rTqZ8Ar3jsakieI5OOTHhSbvSqEGS9Y6K4yYVP+PIvFRBU5HixwNJf4qOJY9OwlgjmH/QqfBSRXW44SRtIclqPDKl2v6B1k+DjmuLGpsPJBu9wBY5Co8J8yUABYfo+Y60gGxqf8eGvFanRoz/Fx648Kz3a1JGsYyXwPmOveNZB/FxU/wCPZbxXrSx844Xk0qOBI/8Ae+mw0c27Wp8HJDfUeCIznJajwqrdr/Qp8Ckt1sakw8kRyYVHhPl6ChRkORn1ku3kZ9dLt4I8c/AdZLt9R8x2su31HzHay7fUe8l28kdbLt+jS7fo0u36NLt9J9OXkOul2+k+eXbS7fSe9l28cdfLt9eXsHXy7fTl3su36NLt4w7CXb9Gl2/RpdvDPBWQrSuG06GXbwz+h7c/BZst1AhtOfLt4Z4gJGlLN/bnS7eGeMrldKWQNzJdvDPqz9yylaVw2nKl28M0OSs39qBB05Eu3hnlhiulLMDrx5dvYK5WlkDcWXbxs+YspGtKwbThy7eJnzwcqWb+1A58GXb2qsV0pZQdeBLt7dZCtK4b3S7ffn1SzEa0GDaeyXb7c+tBI0pZv7euXb3iuV0pZQ3pl298shWlcNp5y7fRn3Czf2oEHTxl2/QQSulLNnu8Jdv0NXK6Usgb9S7foqyldadgy2rPo//EAEAQAAIBAQELCQgBBAAHAAAAAAECAwARBBIgITAxQEFQUVIQEyIjMlNhcoEkQmJxobHB0XNgY4ORBRQzgpKi4f/aAAgBAQAGPwLYIeX2eHe2c+lGJIVYNiYvjLUZLiN6e6bN6GjHKhjcam/oHqksj1yNmoMRz83G2r5DAvJ4w4+oovcts8fD7w/dWHEdu83BGZG8KEl2Hnn7sdkfugqgBRmAw7XW8l7xc9FivOw94n520FUFmOYChJdh5pO7HaP6rm4IxGnhky9z+zy7vdNXk8ZXcdR2uHYcxDxtr+QrqU6euRu1ljHKgkQ6moyXCf8AE34NFJEKOM4badkMdo1ueyKDye0Tb2zD00K9njvtzaxReD2iHw7Q9NoCOFDI51ChJdpvz3S5vU0ERQijMBopazmpu8T811i30XeLm2ZYMZoSXV1EfD7x/Vc3BGIx9TpBBFoOo0XuQiCTg90/qubnjMbeOvZIYDmoe8f8VbGt/L3jZ9MMc0YkQ6jRkuI36902f0oq6lWGcHYt7BGW3tqFB7o9ol/9RsCyZOlqcdoUXj9oh4lGMfMbCCRoXc5gtCS7j/iU/c0I40EaD3V2GXUcxNxKMR+Yrrk6GqReydPDz+zxePaNXsEYXe2s7GKsAynODRkuM803dt2aMc0ZjfcdLtRbyLvGzUGA52bvH/GyubnjEi+OqjJch55OA9ofuiGFhGo6PeQRlz9qD3VZPJw+6P3VgxDZvWpZJqkXPRaznoeNNXz0QIilmOYChJdpvB3S5/WhHCgjQal2iXh9nm8OyfSr2eOwamGY6CHk9nh3tnPyFWQJ0tbntHahSRQ6HOrUZLiNh7pvwaMcqGNxqbK9UnQ1yN2RQdhz83GwxD5DbF5PGHGo6xRe5vaIt3vD91jyPNwxmR9woSXYedfux2aCqAqjMBtsll5ubvEz0WZech7xM2EAoJJ1ChJdh5lO7HaP6rm4IxGvht8vc1lzy7vdP6q8njKbjqPKHI5mHjfX8q6pLZNcjZ/6CMcqCRDqajJcRt/tN+DRR0ZWGcEUot5yPhaugbH4Dn/oPHipsQoVaMRoLP1i8Wur6Ngw2/uG+vzyNQ5b6NireFBboF6eMZqtBtB1jbeKseM4DUMHq2xcJzUFbqpNx2xvNdL/AFhNQwwrdbHuNdW2PhOfauPEKxYbUMhaDYd4oLdAvxxjPV9GwZfDaOLNvrx35FqGSvo2Kmgs/VtxaqtGMbNxY6x4zk2oZToG1OA5qst5uThbZfS/1lWoZYLJ1sfjnFWxtb4axsfhFYss1DLhlJVhrFXt0D/vFBkYMu8bDDsOYh42Gf5ChDCD0UFrNnJ0BqGg30bXv2NBZeqffq2BZBHautz2RQeT2ibewxD5Dkuk7mvf9aA1DQ7Ab5OBqsU3r8DaYI4UMjnUtCS7TfnulzetBEUIozAcsr8TE6A1DRQs3Wpv11fRtfDSLBjNB7qtgj4feP6q8gjCD6nAnfhQnQWoaNfIxVt4oLdAs+MUGUhlOsaLHApsvj2t1Wot/L3jZ8Kf4rF+ugtQ0i2NrPDUaCv1UnjmOhWDGa6WPwoHgQnDjTik0FqGlXv/AFI+Fq6DWNwHPl8eKsXJdMm4BcO5o9wLaC1DS7RiNBZ+sXi11fRsGGT3DfX5wJX4pPxhkcCAaC1DTb6NireFXt0C8PGM1Wg2jeMPFWPGcKH4rW+uHdTfHZoLUNP6DdHhOar09XJuOB410v8AWQudN0YwiaZ+Ik6C1DYIVutj3HPVsbY+E56x9EViyCJxECrMK6X3IcheQxlz9qv7rbnTwDs1K6i9UsbAN2QahsJfI2SuVfjBw5fiIX64QSJDI+4UHuxv8afk0EiQIo1CrofXe3o9ci1DYS+Rskh4FJw4I+J7cAKoLMcwFB7qbml4F7VXkMYQcsEHEb4+mRahsJfI2Suh9ygYcCbkt5Q8/s8fj2jVkMdh1sc5wXGqMBMi1DYS+RslO/E9n0w5PhAWgxHMxcTfqrUS+k7xs+EzHMBbTyHO7Fsi1DYS+RslF8RLfXDkull5yZmttfV8shNvfoD1yTUNhL5GyVzL/bGXueD5uck1DYS+Rsiq7zZQG7LznUvQHpkmobCXyNkbmX+4MvJKcyKWosc5x5JqGwl8jZGM8ILZdl1yELk2obCXyNkZ33JZkC8jBFGs1eXGv+RvwKB8MGGEe4t8fXJtQ2EvkbI3RJvezCtNFLn6+Tf7oq+mkLbhqHJH5Rg3RJnF9YPkMm1DYS+Rsih4mLYJW3nZeBfzVjteR92ublNQ+QfbAml4VOUahsJfI2RuZfgHLbM9h1KM5opF1EXh2j64Vz/xr9sBYtcjfQZRqGwl8jZADfipV3Cyr+VxGu80UuQXg7xs9FnYsxzk4dy/xr9sBY9Ua/U5RqGwl8jZC5wxsW/FpNFLkHOtxns1fzSGRvHI3L/GMCeXiY5RqGwl8jaHcvl5bok13tg+eVahsJfI2h3N8j9+WGHja+PplWobCXyNocHr9+Vl1RgLlWobCXyNocfmP35CxzDHUkpzuxbKtQ2EvkbQx525JzrboD1yzVZ2l3Guice47BXyNoZ/kPJc8Hzc5QyTOsaD3mox3Atn95/wKLvIzMc5J5bJOkN+urVNo09fI2hyfyck25OgMmY7lsumXf7g/dX90SlzqGoYVqmw1ZJ0Tvq0aavkbQ5/5PxTyHMoJpmOdjbkSrtzk3dJn9d1FWbm4e6TN678l0Ti3VYei246YvkbQ7p84+1ONchCZC/uiUINQ1mjHcttzRb/AHz+qtOVsPTWuice7Sl8jaHdQ8RUEHCL44ReRwiDOzHFRjuBb4984+woyTO0jnW2gWjEaslx/EKtU2jSF8jaHdY8v5q6H1X16PTBMcPtM3h2R61fTyXw1IOyNEtU2VZJ0Tv1aOvkbQ/+IScMYP3rHy9a99LqiXtUUt5iDu01/PSMRtXca4W3HRV8jaHdEfe3o+vJzl0SCNfHXRjuIcxH3h7R/VEsbSdZ0ux+mv1q1Tboa+RtDLOwVRnJox3COdfvW7PpRknkaR95060Gw1ZL/wCQq1TaNBXyNoRRD/zE/ApxD5muuk6GqNeyNhWqbKsfoN9NAXyNoFs8nS1Rr2jRSP2eDhU4z8zsaztLuNYjY245ZfI2WMk8ixoNbUY7hHNr3rZ/Si7sXY5ydk2SdMb9dWobcovkbKEk2AazRjuMC6JOM9gfuucuiQyN46tmWqbDVkuL4hVoNoyS+RsmVt56fu0/NWSPexaokzbQ6J9KsPQbIr5GyN9dEgXcvvH0ox3P7ND4do+u1LO0u410Tj3HDXyNhmSV1jQe8xox3Av+Zx9hRklcyOc7MdrYqsk6Q31aptGCvkbCMdzWXTNv9wfur+6JC+4ahtq1TYask6J34C+RsAh25ybukz//ACirNzUHdJ+d+3uicW6rOy248i+RuTnLokEY1bzRjuS254uL3z+qtOM/0DY3TWucMgRQjW3xssox3At8e+bN6CjJNI0jnW2wv//EACsQAAECAwYGAwEBAQAAAAAAAAEAESExQTBRcYGhsSBAUGHB8BCR0eHxYP/aAAgBAQABPyHoMV5YsfV+kIWTBnCrwvfi2M1MRwJv+BGpg0AP7koYjRhsOC7vZOgaJywcT4XgimAQQIPXQwi0CWJomCJu6IGCjAMBxmVz4ea9GLiBQGCnWjQwYByU61O3RAgTUGeJrZEOCDEGigOPFg0qZJ7tPdwzXq8Xhox3CmJa0QX5lbTnFCcIojNX4+l6gTtCYjqbvwbjiFM9AYtRu3keSY2ZIhhlRbCjB9tWSIYx6fLAwN1edrsG5kgerYNgOVeV/QngqjMxaEc8bs+mDACSAAqnamf7tSv46RqGvMDLAMQOCqhgcoVUMowGvSY6JQgcFUJXkj5bsucp5s9rk4zOchxVRIjMGxHRYFzMhjlQXDixEfCuaAYMIDn4sYijzP1MWIYyB6R6FAXaE5K+2fcfSkypAwHQ2ij98IYsUajM/eeAJMIlRHniwQ+wpmo8zMjjnowC6MG4KZTmvRYGiCClGeF/Njd7IeW/JB2HoSwU6UTUFqwGidKn7V6KPEOYgYjlxat5EsRon9zbVACAAQAAYDpp3Imgx/c0wrOloU5Qup2DclOVz3I8VFTA5N/vUYDjRcYvejJOEGvWGeRZeSxahekSmtQQaLzOqQHugOCr2ufh6XqfTgTG1kvE0GZXJQWOM0dYMp9GAaJ15BGHS8EQwAgiBBsQA6UZY3Jmuc/BiaoFMGDYDLrdwGBNmvRC4IT5ruI8VmAHJTjE3cvRQpcPMcTXrxAAghwYEFOeIjDpeCdLMTANfmKR0tCqEpVVn+Zf8FN50JwoJeb8fS9GsuxYEKV0TpYGixA0H+v+CdRGHcJocClTstEiCIQSITMjdpf1YI7mMR14wUjxClojen8bLZaL5HhVUlgibFiKIDGjgRwetmWF+9AozmpDg2Wy0XC64mcYk4hyvA4HrEywHYCdjF2SQDBhAcOy2Wi43EMV4jAp19zCDLqhLKKeUmEDDj2Wy0VgAnDkRiE4JkjEVQsaq9RXMvFGRG8nY7LZaKywZ3I4pmQu0/4gCICRBFemgRhdoFFPGs9lstFaYgSL/CbsYp4GvSqsIk0CLETC5+oAMAwuFpstloraLgV76j+pr8qnDEHRiWEVMvIgrA3m22Wy0VvJZgRiEVj4Xe4RcikRx0OMw90GoiLDwxyH5DZbLRci+GVRuBQA/e50TuH599QBaDxD4UF4Yzn6RKkvWgAHIbLZaLk2/wClmVyFj7OZX85IC0J/8V9Wuw4q5IMKmDYD4JYOiHY6seQ2Wy0XKAkFxAhMaP0P6mF6gqMRzBBAJIAARKe/NtUFK3kahrwUN2ZCXIbLZaLlhAZSIoqy7hmFIhgRweVkjsTDgK4oYgyMfLdlxTaxAGYcjstlouYgRjM45CgRNQvoPJByY7AVQsCShPDwXnjvmF9AH+cjstlouaZyPcJYGixxMEP22JZRGHcJpsAw+Hf6GJPjj/0RiB45HZbLRc2YBCCIIMQmVm4y/qGu3dMbKSkeIUtnenwYBn0H7xxTceT88jstloudBBVVGMTNGNyGxiRBHB4zDC/egUZ8IcTprqC44sOHBlDxyOy2Wi5/NcjEmQve4HA8EywD3AnI/QgADAMOIyUMm8HiAUkA6/25S/I7LZaLoMgJVgwKxUUAMl/rBAWBrAwyf2pZCGEgG4qWFni0LC+y7SxGiAAYMZIY3oLUkEYCgfVhstlouhe4usoIOHmUfHG2vafnEcLKbr7ge9MlLCcNgmwLHmYPKlYbLZaLoXuLrL1lw3nj7lH0H94ILdA3JX25MWJor7LtM4mvyyBicXaTU2Oy2Wi6F7i6yhv50/zji/A33P8APgCQADkwACjIuQ0KZpmg16xjwt+XGMZnex2Wy0XQvcXWXrqH9cbLeGnP5USbpxOCC16YuW7LihBnFgFNfBmXsdlstF0L3F1k+PafnG+RqeyrCHCzW40ey2Wy0XQvcXWMl2h2Xt4cNw0Hmy2Wy0XQvcXWJRExBmUIfIABbsQXONxq9lstlouhe4usYfuCQ5R8W8wUGQUQU5LE2Wy2Wi6F7i6xqsNObzbt6Wy7M7Wey2Wi6F7i6xhHKE4n+WE2vx2Cjl5Qj9M13qA8LjoExP4Gtnstlouhe4use2l9R/eIBiAATJTHRK/dXJP7ODgBGAKNxfscLMGK+sG1nstlouhe4usfeqLeOFwGteWKiKLiwc1/zoEbq/ZcAH9icMaaqJnE2ey2Wi6F7i6wkuwZvuPn5blLesIKKg0GP7PxwmRTnv2HA3RgwfsPi02Wy0XQvcXWBxsyYggZCBFA9qq4H2osBRRwjFuTxvW/gjPmDcZmzWmy2Wi6F7i6wFAcyGAALphyTSYXopppQMBSxyGafJLBzJGppwwkNLTZbLRdC9xdyf0LqflrCz2IgN7XZbLRdC9xdyeQjX8s+Y5B/RtdlstF0L3F3J4Abr+WZL59md7XZbLRdC9xdyeAg/A5jAcey8ygDa7LZaLoXuLuTwkL4bAsPYbPbbLZMTveggUjPdB9xdyZuG7x/EMmbDQebSetYjBQXMmI+DNHNe5ck/BCBBYioTCPtZP1Mb9rn/cXcm4K49h8QYXayp6vZEAJJYCJJomeAwji4+H2shTGCKcT498EzD7GSAIgIMiOd9xdybgrvApx/cg6iJmHibG5A5HzEIXFkayGbgcimfczDnPcXcmULuIypYY3OgsHtl3MMVTBCYNMHHw+0QxHJiSbVmwUzGaf3fHMc17i7k87ehTaGB8YwG3FH3ewArmwkPSp+lMGuZzyAwQgqEyibmIKFvhzHuLuTiYlGQLjkIOGAUcGOL3qwCeDBdMEco/Oe6Y97PxAuHERy3uLuTEfMpxkRJImImJPydiGPEl+ZplHlTUrtzBnaJNAf1ocr7i7kyjZuMA4/BPS+rsAqnbJGxeij5TnJHJ5tkziRYzYVHJ+4u5Max3LYDNMmyCCDBVHqqrLC7ng04VQpAvSoQaIao5H3F3JMEDhNHpAJ+QheAyK4noWM2FCmXzDkPcXcgzADDxGR5KcsTQkv0gOjNoFMJb7itvcXW1Yo1tenH5DceCiLqty3Jz6QCxcQKZxaImxR2tPcXWg2wzkjAKjwfY8EY0sdDsAp0wJNFUJkE7IzQyASRFl7i6zGHbVpYqboriugHG/PqD/AGxUpFM2CmRzsfcXWL1qRBjgpFYeEcPvRgES5j1NjLbMEHzM7j9xdxzd5sAimHUmPSp+kZxLuBPViGCRBFQmYfYzTM/a4fcXcJIAklgIklQeCDDFx8PtOKg7OGKdadn7SYR9jJAAEFwaj59xdwXSciZ0MXIEYHF14TmVnJMRH3IfHuLvi45oxwRVM8KgfM8PtHBCSJJr/wACz4CZjNHuVx0iqYMlswbmJUy8xnPQv//aAAwDAQACAAMAAAAQkkkkkkkkkkkkkkkkkjMkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk4SS8kkkkkkkkkkkkkkkkkkkkkkkkkkkkkn3SSS0kkkkkkkkkkkkkkkkkkkkkkkkkkkkiGSSSSW4kkkkkkkkkkkkkkkkkkkkkkkkkkkwSSSSSSTXkkkkkkkkkkkkkkkkkkkkkkkkkuSSSSSSSSWgkkkkkkkkkkkkkkkkkkkkkkkICSSSSSSSSSTskkkkkkkkkkkkkkkkkkkkkaySSSSSSSSSSS5kkkkkkkkkkkkkkkkkkkklqSSSSSSSSSSSSS4kkkkkkkkkkkkkkkkkkk2SSSSSSSSSSSSSSSekkkkkkkkkkkkkkkkj3SSSSSSSSSSSSSSSSSmkkkkkkkkkkkkkkguSSSSSSSSSSSSSSSSSSRikkkkkkkkkkkkkGSSSSSSSSSSSSSSSSSSSSRTkkkkkkkkkkkmaSSSSSSSSSSSSSSSSSSSSSSskkkkkkkkkBqSSSSSSSSSSSSSSSSSSSSSSSWUkkkkkkknCSSSSSSSSSSSSSSSSSSSSSSSSSdUkkkkkhiSSSSSSSSSSSSSSSSSSSSSSSSSSSZskkkmpSSSSSSSSSSSSSSSSSSSSSSSSSSSSSfkkjeSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWDkvSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWOdSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSV1feSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWM/f6gSSSSSSSSSSSSSSSSSSSSSSSSSSSSSe//f8A+OkkkkkkkkkkkkkkkkkkkkkkkkkkkjF//wB//wD5KSSSSSSSSSSSSSSSSSSSSSSSSS5H/wD/AN//AP8Axokkkkkkkkkkkkkkkkkkkkkkkkg//wD/APf/AP8A/wDqSSSSSSSSSSSSSSSSSSSSSSV//wD/AP8A/f8A/wD/AP8A4UkkkkkkkkkkkkkkkkkkklV//wD/AP8A/wB//wD/AP8A/ntJJJJJJJJJJJJJJJJJJV7/AP8A/wD/AP8A3/8A/wD/AP8A/gxJJJJJJJJJJJJJJJJDv/8A/wD/AP8A/wD3/wD/AP8A/wD/AP7WSSSSSSSSSSSSSSSoB/8A/wD/AP8A/wD9/wD/AP8A/wD/AP8A/gpJJJJJJJJJJJJJjSv/AP8A/wD/AP8A/wB//wD/AP8A/wD/AP8A8upJJJJJJJJJJLuSSP8A/wD/AP8A/wD/AN//AP8A/wD/AP8A/wD/APmSSSSSSSSSSRMkkH//AP8A/wD/AP8A9/8A/wD/AP8A/wD/AP8A/wD7UkkkkkkkkgJJJD//AP8A/wD/AP8A/f8A/wD/AP8A/wD/AP8A/wD/APVSSSSSSV/7kkkX/wD/AP8A/wD/AP8Af/8A/wD/AP8A/wD/AP8A/wD/AKoSSSSSW/5kkkP/AP8A/wD/AP8A/wDf/wD/AP8A/wD/AP8A/wD/AP8A/wDdEkkrr/8A2SSD/wD/AP8A/wD/AP8A9/8A/wD/AP8A/wD/AP8A/wD/AP8A/wCmEp9//wAuSSRf/wD/AO//AP8A/f8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/ANaP/wD/ANSSSJ//AP8Ao/8A/wD/AH//AP8A/wD/AP8A/wD/AP8A/wD/AP8A/X//AP8A/CSSD/8A+17/AP8A/wDf/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8Af/8A/wD8ySSH/wDzkP8A/wD/APf/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wDf/wD/AP8AUkki6Gkkn/8A/wD9/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A9/8A/wD/AOSSSG4SSR//AP8A/wB//wD/AP8A/wD/AP8A/wD/AP8A/wD/AP3/AP8A/wDxJJAhJJIv/wD/AP8A3/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AH//AP8A7Ukkkkkkn/8A/wD/APf/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wDf/wD/AP8AskkkkkkF/wD/AP8A/f8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/APf/AP8A/wDEkkkkkkm//wD/AP8Af/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD9/wD/AP8AmSSSSSSS/wD/AP8A/wDf/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8Af/8A/wDuSSSFiSRf/wD/AP8A9/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AN//AP8A/ZJIZ+JIH/8A/wD/AP3/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD3/wD/AP5kkV/Xkiv/AP8A/wD/AH//AP8A/wD/AP8A/wD/AP8A/wD/AP8A/f8A/wD/APkQ/wD1pIf/AP8A/wD/AN//AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wB//wD/ACb3/wD/AKkl/wD/AP8A/wD3/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A3/8A/wDVX/8A/wDqSv8A/wD/AP8A/f8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/APf/AP8A9/8A/wD/AO+RP/8A/wD/AP8Af/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD9/wD/AP8A/wD/AP8A/wCkn/8A/wD/AP8A3/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AH//AP8A/wD/AP8A/wD5D/8A/wD/AP8A9/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AN//AP8A/wD/AP8A/wD2Xf8A/wD/AP8A/f8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/APf/AP8A/wD/AP8A/wD8nv8A/wD/AP8A/wDP/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP3/AP8A/wD/AP8A/wD+I/8A/wD/AP8Atie7/wD/AP8A/wD/AP8A/wD/AP8A/wD/AH//AP8A/wD/AP8A/wCIP/8A/wD+Okkit/8A/wD/AP8A/wD/AP8A/wD/AP8A3/8A/wD/AP8A/wD/APB//wD/APKkkkkj/wD/AP8A/wD/AP8A/wD/AP8A/wD3/wD/AP8A/wD/AP8A/h//AP8A1skkkkkiH/8A/wD/AP8A/wD/AP8A/wD9/wD/AP8A/wD/AP8A/wD/AP8A/KSSSSSSSRIf/wD/AP8A/wD/AP8A/wD/AH//AP8A/wD/AP8A/wD5/wBhySSSSSSSSS0f/wD/AP8A/wD/AP8A/wDf/wD/AP8A/wD/AP8A/X8Ukkkkkkkkkkkr/wD/AP8A/wD/AP8A/wD3/wD/AP8A/wD/AP8A/wD4iSSSSSSSSSSSSRD/AP8A/wD/AP8A/wD9/wD/AP8A/wD/AP8A/piSSSSSSSSSSSSSSBP/AP8A/wD/AP8A/wB//wD/AP8A/wD/APypJJJJJJJJJJJJJJJIzf8A/wD/AP8A/wDf/wD/AP8A/wD+95JJJJJJJJJJJJJJJJJJL/8A/wD/AP8A9/8A/wD/AP8A/wDBJJJJJJJJJJJJJJJJJJJDP/8A/wD/AP3/AP8A/wD/AP5ySSSSSSSSSSSSSSSSSSSSQ4//AP8A/wB//wD/AP8AhSSSSSSSSSSSSSSSSSSSSSSSQn//AP8A3/8A/wD6BkkkkkkkkkkkkkkkkkkkkkkkkkP/AP8A9/8A/wDvJJJJJJJJJJJJJJJJJJJJJJJJJJJof/3/AP66SSSSSSSSSSSSSSSSSSSSSSSSSSSSfT9/8eSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSLd/wySSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSFqySSSSSSSSSSSSSSST/xAAqEQABAgMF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';
+const TORBOX_PROXY = 'https://ztshgwpnswcbhmklctib.supabase.co/functions/v1/torbox-proxy';
+const TORBOX_VAULT_KEY = 'cinevex_torbox_vault';
+let torboxSession = null; // { apiKey, addons: [], account } memory only
+let torboxStreamsCache = [];
+
+function torboxVaultExists() { return Boolean(safeGet(TORBOX_VAULT_KEY, '')); }
+function b64encode(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function b64decode(str) { return Uint8Array.from(atob(str), c => c.charCodeAt(0)); }
+
+async function torboxDeriveKey(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function torboxSaveVault(pin, data) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await torboxDeriveKey(pin, salt);
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key,
+    new TextEncoder().encode(JSON.stringify(data)));
+  safeSet(TORBOX_VAULT_KEY, JSON.stringify({
+    v: 1, salt: b64encode(salt), iv: b64encode(iv), data: b64encode(cipher)
+  }));
+}
+async function torboxUnlockVault(pin) {
+  const vault = JSON.parse(safeGet(TORBOX_VAULT_KEY, '{}'));
+  const key = await torboxDeriveKey(pin, b64decode(vault.salt));
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: b64decode(vault.iv) }, key, b64decode(vault.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+async function torboxApi(path, opts = {}) {
+  const res = await fetch(TORBOX_PROXY, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey: torboxSession.apiKey, path, ...opts })
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!json || json.success === false) {
+    throw new Error((json && (json.detail || json.error)) || ('TorBox ' + res.status));
+  }
+  return json.data;
+}
+
+function torboxText(ar, en) { return isAr() ? ar : en; }
+
+function syncTorboxUI() {
+  document.querySelectorAll('.torbox-logo-img').forEach(img => { if (!img.src) img.src = TORBOX_LOGO; });
+  document.getElementById('torboxNavDot')?.classList.toggle('hidden', !torboxSession);
+  const sub = document.getElementById('torboxSectionSub');
+  const btn = document.getElementById('torboxSectionBtn');
+  const refresh = document.getElementById('torboxRefreshBtn');
+  if (sub) sub.textContent = torboxSession
+    ? torboxText('متصل — اختر جودة للتشغيل المباشر', 'Connected — pick a quality to stream')
+    : torboxText('اربط حسابك للتشغيل بجودات عالية', 'Connect your account for high-quality streams');
+  if (btn) btn.textContent = torboxSession
+    ? torboxText('الإعدادات', 'Settings')
+    : (torboxVaultExists() ? torboxText('فتح القفل', 'Unlock') : torboxText('ربط TorBox', 'Connect TorBox'));
+  if (refresh) {
+    refresh.textContent = torboxText('تحديث', 'Refresh');
+    refresh.classList.toggle('hidden', !torboxSession);
+  }
+}
+
+function openTorboxModal() {
+  document.getElementById('torboxModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  renderTorboxModal();
+  icons();
+}
+function closeTorboxModal() {
+  document.getElementById('torboxModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function torboxSecurityNote() {
+  return `<div class="flex gap-2.5 rounded-2xl bg-sky-500/10 border border-sky-400/25 p-3.5 text-[11px] leading-relaxed text-sky-100/85">
+    <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-sky-300 mt-0.5"></i>
+    <p>${torboxText(
+      'مفتاحك يُشفَّر بـ AES-256 على جهازك فقط بكلمة سر تختارها، ولا يُحفظ أبدًا كنص واضح ولا يُرسل لخوادم CINEVEX أو Firebase. عند الاستخدام يمر عبر دالة Supabase الخاصة بك إلى TorBox فقط.',
+      'Your key is AES-256 encrypted on this device only with a PIN you choose. It is never stored in plain text and never sent to CINEVEX or Firebase. When used, it passes through your own Supabase function to TorBox only.')}</p>
+  </div>`;
+}
+
+function renderTorboxModal(error = '') {
+  const body = document.getElementById('torboxModalBody');
+  const sub = document.getElementById('torboxModalSub');
+  const errHtml = error ? `<p class="text-xs font-semibold text-rose-400 px-1">${esc(error)}</p>` : '';
+  if (torboxSession) {
+    sub.textContent = torboxText('متصل وجاهز للتشغيل', 'Connected and ready to stream');
+    const acct = torboxSession.account || {};
+    body.innerHTML = `
+      <div class="space-y-4">
+        <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 text-center">
+          <p class="text-sm font-extrabold text-ivory">${esc(acct.email || acct.user || 'TorBox')}</p>
+          <p class="text-[11px] text-emerald-300 font-bold mt-1">${torboxText('الحساب متصل', 'Account connected')}${acct.plan ? ' · ' + esc(String(acct.plan)) : ''}</p>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-[11px] font-bold text-ivory/65 px-1">${torboxText('إضافات Stremio (رابط manifest لكل إضافة)', 'Stremio addons (manifest URL each)')}</label>
+          <div id="torboxAddonList" class="space-y-1.5">
+            ${torboxSession.addons.length ? torboxSession.addons.map((a, i) => `
+              <div class="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
+                <i data-lucide="puzzle" class="w-3.5 h-3.5 text-sky-300 shrink-0"></i>
+                <span dir="ltr" class="flex-1 text-[11px] text-ivory/75 truncate text-left">${esc(a.replace(/\/manifest\.json$/, ''))}</span>
+                <button onclick="torboxRemoveAddon(${i})" class="text-ivory/45 hover:text-rose-300 shrink-0" aria-label="Remove"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>`).join('')
+            : `<p class="text-[11px] text-ivory/45 px-1">${torboxText('ما فيه إضافات بعد — أضف إضافة TorBox أو أي إضافة Stremio للبث.', 'No addons yet — add the TorBox addon or any Stremio stream addon.')}</p>`}
+          </div>
+          <div class="flex gap-2">
+            <input id="torboxAddonInput" type="url" dir="ltr" placeholder="https://…/manifest.json"
+              class="auth-input flex-1" style="text-align:left" autocomplete="off" />
+            <button onclick="torboxAddAddon()" class="torbox-btn px-4 rounded-2xl text-xs font-extrabold text-white shrink-0">${torboxText('إضافة', 'Add')}</button>
+          </div>
+        </div>
+        ${errHtml}
+        ${torboxSecurityNote()}
+        <div class="flex gap-2">
+          <button onclick="torboxLock()" class="flex-1 py-3 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/12 text-xs font-extrabold text-ivory">${torboxText('قفل', 'Lock')}</button>
+          <button onclick="torboxDisconnect()" class="flex-1 py-3 rounded-2xl bg-rose-600/15 hover:bg-rose-600/30 border border-rose-500/40 text-xs font-extrabold text-rose-200">${torboxText('فصل وحذف المفتاح', 'Disconnect & delete key')}</button>
+        </div>
+      </div>`;
+  } else if (torboxVaultExists()) {
+    sub.textContent = torboxText('أدخل كلمة السر لفك تشفير مفتاحك', 'Enter your PIN to decrypt your key');
+    body.innerHTML = `
+      <form onsubmit="torboxUnlockSubmit(event)" class="space-y-3.5">
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold text-ivory/65 px-1">${torboxText('كلمة السر', 'PIN / passphrase')}</label>
+          <input id="torboxPin" type="password" class="auth-input" autocomplete="current-password" required />
+        </div>
+        ${errHtml}
+        <button type="submit" id="torboxUnlockBtn" class="torbox-btn w-full py-3.5 rounded-2xl text-sm font-extrabold text-white">${torboxText('فتح القفل', 'Unlock')}</button>
+        ${torboxSecurityNote()}
+        <button type="button" onclick="torboxDisconnect()" class="w-full text-[11px] font-bold text-ivory/45 hover:text-rose-300">${torboxText('نسيت كلمة السر؟ احذف الخزنة واربط من جديد', 'Forgot PIN? Delete vault and reconnect')}</button>
+      </form>`;
+  } else {
+    sub.textContent = torboxText('اربط حسابك وشاهد بجودات عالية من المتصفح', 'Connect your account and stream in high quality');
+    body.innerHTML = `
+      <form onsubmit="torboxConnectSubmit(event)" class="space-y-3.5">
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold text-ivory/65 px-1">TorBox API Key</label>
+          <input id="torboxApiKey" type="password" dir="ltr" class="auth-input" style="text-align:left"
+            placeholder="${torboxText('من إعدادات حسابك في torbox.app', 'From your torbox.app settings')}" autocomplete="off" required />
+        </div>
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold text-ivory/65 px-1">${torboxText('إضافات Stremio (اختياري، رابط في كل سطر)', 'Stremio addons (optional, one URL per line)')}</label>
+          <textarea id="torboxAddons" dir="ltr" rows="2" class="auth-input" style="text-align:left"
+            placeholder="https://…/manifest.json" autocomplete="off"></textarea>
+        </div>
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold text-ivory/65 px-1">${torboxText('كلمة سر للتشفير (6 أحرف على الأقل)', 'Encryption PIN (at least 6 characters)')}</label>
+          <input id="torboxNewPin" type="password" class="auth-input" autocomplete="new-password" minlength="6" required />
+        </div>
+        ${errHtml}
+        <button type="submit" id="torboxConnectBtn" class="torbox-btn w-full py-3.5 rounded-2xl text-sm font-extrabold text-white">${torboxText('تشفير وربط', 'Encrypt & connect')}</button>
+        ${torboxSecurityNote()}
+      </form>`;
+  }
+  icons();
+}
+
+async function torboxConnectSubmit(ev) {
+  ev.preventDefault();
+  const apiKey = document.getElementById('torboxApiKey').value.trim();
+  const pin = document.getElementById('torboxNewPin').value;
+  const addons = document.getElementById('torboxAddons').value.split('\n').map(x => x.trim()).filter(Boolean);
+  const btn = document.getElementById('torboxConnectBtn');
+  btn.disabled = true; btn.textContent = torboxText('جارٍ التحقق…', 'Verifying…');
+  torboxSession = { apiKey, addons, account: null, pin };
+  try {
+    torboxSession.account = await torboxApi('user/me');
+  } catch (e) {
+    torboxSession = null;
+    renderTorboxModal(torboxText('فشل التحقق من المفتاح: ', 'Key verification failed: ') + e.message);
+    return;
+  }
+  await torboxSaveVault(pin, { apiKey, addons });
+  syncTorboxUI();
+  renderTorboxModal();
+  showToast(torboxText('تم ربط TorBox وتشفير المفتاح', 'TorBox connected, key encrypted'));
+  if (state.currentView === 'player') loadTorboxStreams(true);
+}
+
+async function torboxUnlockSubmit(ev) {
+  ev.preventDefault();
+  const pin = document.getElementById('torboxPin').value;
+  const btn = document.getElementById('torboxUnlockBtn');
+  btn.disabled = true; btn.textContent = torboxText('جارٍ فك التشفير…', 'Decrypting…');
+  let data;
+  try {
+    data = await torboxUnlockVault(pin);
+  } catch {
+    renderTorboxModal(torboxText('كلمة السر غير صحيحة', 'Wrong PIN'));
+    return;
+  }
+  torboxSession = { apiKey: data.apiKey, addons: data.addons || [], account: null, pin };
+  try { torboxSession.account = await torboxApi('user/me'); } catch {}
+  syncTorboxUI();
+  renderTorboxModal();
+  if (state.currentView === 'player') loadTorboxStreams(true);
+}
+
+async function torboxPersistAddons() {
+  if (!torboxSession || !torboxSession.pin) return;
+  await torboxSaveVault(torboxSession.pin, { apiKey: torboxSession.apiKey, addons: torboxSession.addons });
+}
+async function torboxAddAddon() {
+  const input = document.getElementById('torboxAddonInput');
+  const url = input.value.trim();
+  if (!url.startsWith('https://')) { renderTorboxModal(torboxText('رابط الإضافة لازم يبدأ بـ https://', 'Addon URL must start with https://')); return; }
+  if (!torboxSession.addons.includes(url)) torboxSession.addons.push(url);
+  await torboxPersistAddons();
+  renderTorboxModal();
+  if (state.currentView === 'player') loadTorboxStreams(true);
+}
+async function torboxRemoveAddon(i) {
+  torboxSession.addons.splice(i, 1);
+  await torboxPersistAddons();
+  renderTorboxModal();
+}
+function torboxLock() {
+  torboxSession = null;
+  torboxStreamsCache = [];
+  stopTorboxVideo();
+  syncTorboxUI();
+  renderTorboxModal();
+  loadTorboxStreams();
+}
+function torboxDisconnect() {
+  torboxSession = null;
+  torboxStreamsCache = [];
+  localStorage.removeItem(TORBOX_VAULT_KEY);
+  stopTorboxVideo();
+  syncTorboxUI();
+  renderTorboxModal();
+  loadTorboxStreams();
+  showToast(torboxText('تم حذف مفتاح TorBox من هذا الجهاز', 'TorBox key deleted from this device'));
+}
+
+/* ---- streams from addons ---- */
+function torboxAddonBase(url) { return url.replace(/\/manifest\.json$/, '').replace(/\/$/, ''); }
+async function torboxFetchAddonStreams() {
+  const imdb = state.player.imdbId;
+  if (!imdb) return [];
+  const type = state.player.type;
+  const idPart = type === 'tv' ? `${imdb}:${state.player.season}:${state.player.episode}` : imdb;
+  const kind = type === 'tv' ? 'series' : 'movie';
+  const results = await Promise.all(torboxSession.addons.map(async addon => {
+    const url = `${torboxAddonBase(addon)}/stream/${kind}/${idPart}.json`;
+    try {
+      const r = await fetch(url);
+      if (r.ok) return (await r.json()).streams || [];
+      throw new Error('direct ' + r.status);
+    } catch {
+      const r = await fetch(TORBOX_PROXY, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ addonUrl: url })
+      });
+      if (!r.ok) return [];
+      return (await r.json().catch(() => ({}))).streams || [];
+    }
+  }));
+  return results.flat();
+}
+
+function torboxParseStream(s) {
+  const text = `${s.name || ''} ${s.title || ''} ${s.description || ''}`;
+  const q = /2160p|4k|uhd/i.test(text) ? '4K'
+    : /1080p/i.test(text) ? '1080p'
+    : /720p/i.test(text) ? '720p'
+    : /480p/i.test(text) ? '480p' : torboxText('جودة', 'Stream');
+  const size = (text.match(/([\d.]+\s?(?:GB|MB))/i) || [])[1] || '';
+  const seeders = (text.match(/👤\s*(\d+)/) || text.match(/seeders?:?\s*(\d+)/i) || [])[1] || '';
+  const cached = /⚡|cached|instant/i.test(text) || Boolean(s.url);
+  const label = (s.title || s.name || '').split('\n')[0].slice(0, 90);
+  return { ...s, _q: q, _size: size, _seeders: seeders, _cached: cached, _label: label };
+}
+
+async function loadTorboxStreams(force = false) {
+  const wrap = document.getElementById('torboxStreams');
+  if (!wrap) return;
+  syncTorboxUI();
+  if (!torboxSession) {
+    wrap.innerHTML = `<p class="col-span-full text-xs text-ivory/50 py-2">${torboxVaultExists()
+      ? torboxText('TorBox مقفل — افتح القفل عشان تظهر الجودات هنا.', 'TorBox is locked — unlock to see qualities here.')
+      : torboxText('اربط TorBox وأضف إضافاتك عشان تظهر الجودات هنا وتشتغل بدل السيرفر.', 'Connect TorBox and add your addons to see qualities here and stream instead of the server.')}</p>`;
+    return;
+  }
+  if (!torboxSession.addons.length) {
+    wrap.innerHTML = `<p class="col-span-full text-xs text-ivory/50 py-2">${torboxText('أضف إضافة Stremio من إعدادات TorBox عشان تظهر الجودات.', 'Add a Stremio addon in TorBox settings to see qualities.')}</p>`;
+    return;
+  }
+  if (!state.player.imdbId) {
+    wrap.innerHTML = `<p class="col-span-full text-xs text-ivory/50 py-2">${torboxText('ما فيه معرف IMDb لهذا العمل.', 'No IMDb id for this title.')}</p>`;
+    return;
+  }
+  wrap.innerHTML = `<p class="col-span-full text-xs text-sky-200/80 py-2 animate-pulse">${torboxText('جارٍ جلب الجودات من إضافاتك…', 'Fetching qualities from your addons…')}</p>`;
+  try {
+    const raw = await torboxFetchAddonStreams();
+    const seen = new Set();
+    torboxStreamsCache = raw.map(torboxParseStream).filter(s => {
+      const k = s.url || s.infoHash;
+      if (!k || seen.has(k)) return false;
+      seen.add(k); return true;
+    }).sort((a, b) => {
+      const rank = q => ({ '4K': 4, '1080p': 3, '720p': 2, '480p': 1 }[q] || 0);
+      return (b._cached - a._cached) || (rank(b._q) - rank(a._q));
+    }).slice(0, 30);
+  } catch {
+    torboxStreamsCache = [];
+  }
+  if (!torboxStreamsCache.length) {
+    wrap.innerHTML = `<p class="col-span-full text-xs text-ivory/50 py-2">${torboxText('ما لقيت جودات لهذا العمل في إضافاتك.', 'No streams found for this title in your addons.')}</p>`;
+    return;
+  }
+  wrap.innerHTML = torboxStreamsCache.map((s, i) => `
+    <button onclick="playTorboxStream(${i})" class="torbox-card flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-start">
+      <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-black ${s._q === '4K' ? 'bg-sky-400 text-[#04121f]' : 'bg-sky-500/20 text-sky-200'}">${esc(s._q)}</span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-[11px] font-bold text-ivory/85 truncate" dir="ltr" style="text-align:start">${esc(s._label || s._q)}</span>
+        <span class="block text-[10px] font-semibold text-ivory/45 mt-0.5">
+          ${s._cached ? '⚡ ' + torboxText('فوري', 'Instant') + ' · ' : ''}${esc(s._size)}${s._seeders ? ' · 👤 ' + esc(s._seeders) : ''}
+        </span>
+      </span>
+      <i data-lucide="play" class="w-4 h-4 text-sky-300 shrink-0"></i>
+    </button>`).join('');
+  icons();
+}
+
+function stopTorboxVideo() {
+  const v = document.getElementById('torboxVideo');
+  if (!v) return;
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  v.classList.add('hidden');
+  document.getElementById('playerIframe')?.classList.remove('hidden');
+}
+function playTorboxUrl(url) {
+  const v = document.getElementById('torboxVideo');
+  document.getElementById('playerIframe').classList.add('hidden');
+  v.classList.remove('hidden');
+  v.src = url;
+  const saved = state.watchProgress[`${state.player.type}_${state.player.id}`];
+  if (saved && saved.timestamp > 5 && (state.player.type === 'movie'
+      || (saved.season === state.player.season && saved.episode === state.player.episode))) {
+    v.addEventListener('loadedmetadata', () => { v.currentTime = saved.timestamp; }, { once: true });
+  }
+  v.play().catch(() => {});
+  v.ontimeupdate = () => {
+    if (!v.paused && Math.floor(v.currentTime) % 5 === 0) {
+      saveProgress(v.currentTime, { duration: v.duration || 0 });
+    }
+  };
+  document.getElementById('playerFrameWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function playTorboxStream(i) {
+  const s = torboxStreamsCache[i];
+  if (!s) return;
+  if (s.url) { playTorboxUrl(s.url); return; }
+  if (!s.infoHash) return;
+  showToast(torboxText('جارٍ تجهيز البث من TorBox…', 'Preparing TorBox stream…'));
+  try {
+    const magnet = `magnet:?xt=urn:btih:${s.infoHash}`;
+    const created = await torboxApi('torrents/createtorrent', {
+      method: 'POST', form: { magnet, seed: '1', allow_zip: 'false' }
+    });
+    const torrentId = created.torrent_id || created.id;
+    let torrent = null;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      torrent = await torboxApi('torrents/mylist', { query: { id: torrentId, bypass_cache: 'true' } });
+      if (torrent && torrent.download_finished && Array.isArray(torrent.files) && torrent.files.length) break;
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (!torrent || !torrent.files || !torrent.files.length) {
+      showToast(torboxText('لسا يتحمل في TorBox — جرّب بعد شوي', 'Still downloading on TorBox — try again shortly'));
+      return;
+    }
+    const videos = torrent.files.filter(f => /\.(mp4|mkv|avi|mov|webm|m4v)$/i.test(f.name || f.short_name || ''));
+    let file = null;
+    if (state.player.type === 'tv') {
+      const tag = new RegExp(`S0?${state.player.season}E0?${state.player.episode}\\b`, 'i');
+      file = videos.find(f => tag.test(f.name || ''));
+    }
+    if (!file) file = videos.sort((a, b) => (b.size || 0) - (a.size || 0))[0] || torrent.files[0];
+    const link = await torboxApi('torrents/requestdl', {
+      query: { token: torboxSession.apiKey, torrent_id: torrentId, file_id: file.id }
+    });
+    if (typeof link === 'string' && link.startsWith('http')) playTorboxUrl(link);
+    else showToast(torboxText('ما قدرت أجيب رابط البث', 'Could not get stream link'));
+  } catch (e) {
+    showToast(torboxText('خطأ TorBox: ', 'TorBox error: ') + e.message);
+  }
+}
+
+
 function onSeasonChange() { selectSeason(state.player.season); }
 document.addEventListener('click', e => {
   if (!e.target.closest('#seasonDropdownWrap')) closeSeasonMenu();
@@ -3570,7 +4008,7 @@ function filterEpisodesGrid() {
     el.classList.toggle('hidden', Boolean(val) && !el.dataset.ep.includes(val));
   });
 }
-function selectEpisode(s, e) { state.player.season = s; state.player.episode = e; renderEpisodes(s); updatePlayerIframe(); }
+function selectEpisode(s, e) { state.player.season = s; state.player.episode = e; renderEpisodes(s); updatePlayerIframe(); stopTorboxVideo(); loadTorboxStreams(); }
 
 function closePlayer() {
   document.body.classList.remove('lights-off');
@@ -3693,6 +4131,7 @@ async function toggleLanguage() {
   await refreshStoredMetadata();
   renderContinueWatching();
   renderGenreChips();
+  syncTorboxUI();
   renderServerButtons();
   syncAccountUI();
   if (state.currentView === 'home') { homeLoaded = true; loadHomeView(); } else state.homeStale = true;
@@ -3782,9 +4221,6 @@ function updateNavbar() {
 }
 function applyScroll() {
   updateNavbar();
-  const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const prog = Math.min(100, Math.max(0, (window.scrollY / docH) * 100));
-  document.getElementById('scrollProgress').style.width = prog + '%';
   if (state.currentView !== 'home') return;
   const y = window.scrollY, vh = window.innerHeight;
   const p = Math.min(1, y / (vh * 0.85));
