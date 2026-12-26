@@ -3800,13 +3800,13 @@ function toggleChatPanel(force) {
     const r = btn.getBoundingClientRect();
     const pw = Math.min(380, window.innerWidth * 0.94);
     panel.style.width = pw + 'px';
-    panel.style.top = (r.bottom + 10) + 'px';
+    panel.style.top = (r.bottom - 4) + 'px';
     const left = Math.max(10, Math.min(r.right - pw, window.innerWidth - pw - 10));
     panel.style.left = left + 'px';
     panel.style.right = 'auto';
     panel.style.insetInlineEnd = 'auto';
     const ox = (r.left + r.width / 2) - left;
-    panel.style.transformOrigin = ox + 'px -6px';
+    panel.style.transformOrigin = ox + 'px -14px';
     if (show) {
       panel.classList.add('chat-morph-closed');
       panel.style.transform = `scale(${Math.max(0.16, r.width / pw)}, 0.06)`;
