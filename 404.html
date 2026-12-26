@@ -1149,7 +1149,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
     <div id="heroSection" class="relative min-h-[92svh] sm:min-h-[96svh] w-full flex items-end pt-24 pb-12 sm:pb-16 overflow-hidden">
       <img id="heroBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover object-center opacity-0" />
       <div id="heroTrailerContainer" class="hero-video-wrapper opacity-0 transition-opacity duration-1000">
-        <iframe id="heroTrailerIframe" src="about:blank" title="Trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <iframe id="heroTrailerIframe" src="about:blank" title="Trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="pointer-events:none"></iframe>
       </div>
       <div class="hero-stage-scrim absolute inset-0"></div>
       <div id="heroDim" class="absolute inset-0 bg-[#020203] opacity-0 pointer-events-none"></div>
@@ -3431,8 +3431,8 @@ async function loadHeroLogo(s, type, token) {
     if (logoPath === undefined) {
       const data = await tmdb(`/${type}/${s.id}/images`, { include_image_language: 'ar,en,null' });
       const logos = (data && data.logos) || [];
-      const pick = logos.find(l => l.iso_639_1 === 'ar')
-        || logos.find(l => l.iso_639_1 === 'en')
+      const pick = logos.find(l => l.iso_639_1 === 'en')
+        || logos.find(l => l.iso_639_1 === 'ar')
         || logos[0];
       logoPath = pick ? pick.file_path : null;
       heroLogoCache[key] = logoPath;
@@ -3498,7 +3498,7 @@ async function setHero(idx) {
     const tr = vids.find(x => x.type === 'Trailer') || vids.find(x => x.type === 'Teaser') || vids[0];
     if (tr && (!state.profilePrefs || state.profilePrefs.autoPlayHero !== false)) {
       state.heroTrailerMuted = true; updateMuteUI();
-      frame.src = `https://www.youtube.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${tr.key}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&disablekb=1&iv_load_policy=3&fs=0`;
+      frame.src = `https://www.youtube.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${tr.key}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&disablekb=1&iv_load_policy=3&fs=0&showinfo=0&cc_load_policy=0`;
       frame.onload = () => { setTimeout(() => box.classList.remove('opacity-0'), 1200); state.heroPlaying = true; applyScroll(); };
     }
   } catch {}
