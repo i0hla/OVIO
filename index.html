@@ -3620,23 +3620,66 @@ function toggleTorboxSubPanel(force) {
   panel.classList.toggle('hidden', !show);
   if (show) { renderTorboxSubPanel(); loadTorboxSubtitles(); }
 }
+async function torboxFetchAddonJson(url) {
+  try {
+    const r = await fetch(url);
+    if (r.ok) return await r.json();
+    throw new Error('direct ' + r.status);
+  } catch {
+    const r = await fetch(TORBOX_PROXY, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ addonUrl: url })
+    });
+    if (!r.ok) throw new Error('proxy ' + r.status);
+    return await r.json();
+  }
+}
+async function torboxFetchText(url) {
+  try {
+    const r = await fetch(url);
+    if (r.ok) return await r.text();
+    throw new Error('direct ' + r.status);
+  } catch {
+    const r = await fetch(TORBOX_PROXY, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ addonUrl: url })
+    });
+    if (!r.ok) throw new Error('proxy ' + r.status);
+    return await r.text();
+  }
+}
+let torboxSubDiag = '';
 async function loadTorboxSubtitles() {
   const imdb = state.player.imdbId;
-  if (!imdb || !torboxSession || !torboxSession.addons.length) { torboxSubListCache = []; renderTorboxSubPanel(); return; }
+  if (!imdb) { torboxSubListCache = []; torboxSubDiag = 'no-imdb'; renderTorboxSubPanel(); return; }
   const type = state.player.type === 'movie' ? 'movie' : 'series';
   const idPart = type === 'movie' ? imdb : `${imdb}:${state.player.season}:${state.player.episode}`;
+  const sources = [
+    ...((torboxSession && torboxSession.addons) || []),
+    'https://opensubtitles-v3.strem.io/manifest.json'
+  ];
   const found = [];
-  await Promise.all(torboxSession.addons.map(async addon => {
-    const base = addon.replace(/\/manifest\.json$/i, '').replace(/\/$/, '');
+  const diag = [];
+  await Promise.all(sources.map(async addon => {
+    const base = torboxAddonBase(addon);
     try {
       const data = await torboxFetchAddonJson(`${base}/subtitles/${type}/${idPart}.json`);
-      (data.subtitles || []).forEach(sub => {
-        if (sub.url) found.push({ id: sub.id || sub.url, url: sub.url, lang: sub.lang || '?' });
-      });
-    } catch {}
+      const subs = (data.subtitles || []).filter(sub => sub.url);
+      diag.push(`${new URL(base).hostname}: ${subs.length}`);
+      subs.forEach(sub => found.push({ id: sub.id || sub.url, url: sub.url, lang: sub.lang || '?' }));
+    } catch (e) {
+      diag.push(`${new URL(base).hostname}: ${torboxText('فشل', 'failed')}`);
+    }
   }));
+  torboxSubDiag = diag.join(' · ');
   const seen = new Set();
-  torboxSubListCache = found.filter(x => !seen.has(x.url) && seen.add(x.url));
+  torboxSubListCache = found
+    .filter(x => !seen.has(x.url) && seen.add(x.url))
+    .sort((a, b) => {
+      const rank = l => /^(ara|ar)$/i.test(l) ? 0 : /^(eng|en)$/i.test(l) ? 1 : 2;
+      return rank(a.lang) - rank(b.lang);
+    })
+    .slice(0, 60);
   renderTorboxSubPanel();
 }
 function torboxLangName(code) {
@@ -3660,7 +3703,8 @@ function renderTorboxSubPanel() {
   list.innerHTML = item('', torboxText('بدون ترجمة', 'Off'), !torboxSubActiveId) +
     (torboxSubListCache.length
       ? torboxSubListCache.map((sub, i) => item(String(i), torboxLangName(sub.lang), torboxSubActiveId === String(i))).join('')
-      : `<p class="text-[11px] text-ivory/45 px-1 py-1">${torboxText('ما لقيت ترجمات من إضافاتك لهذا العمل. تأكد إن عندك إضافة ترجمات (مثل OpenSubtitles) في قائمة TorBox.', 'No subtitles from your addons for this title. Make sure a subtitle addon (e.g. OpenSubtitles) is in your TorBox list.')}</p>`);
+      : `<p class="text-[11px] text-ivory/45 px-1 py-1">${torboxText('ما لقيت ترجمات لهذا العمل.', 'No subtitles found for this title.')}</p>`) +
+    (torboxSubDiag ? `<p class="text-[10px] text-emerald-200/50 px-1 pt-1" dir="ltr">${esc(torboxSubDiag)}</p>` : '');
   document.getElementById('torboxSubSize').value = torboxSubPrefs.size;
   document.getElementById('torboxSubPos').value = torboxSubPrefs.position;
   document.getElementById('torboxSubBg').value = torboxSubPrefs.bg;
@@ -3726,15 +3770,7 @@ async function selectTorboxSubtitle(id) {
   if (!sub) return;
   showToast(torboxText('جارٍ تحميل الترجمة…', 'Loading subtitles…'));
   try {
-    let raw;
-    try {
-      const r = await fetch(sub.url);
-      if (!r.ok) throw new Error('fetch');
-      raw = await r.text();
-    } catch {
-      const data = await torboxProxy({ addonUrl: sub.url });
-      raw = typeof data === 'string' ? data : '';
-    }
+    const raw = await torboxFetchText(sub.url);
     torboxSubCues = parseTorboxSubtitles(raw);
     if (!torboxSubCues.length) throw new Error('parse');
     overlay.classList.remove('hidden');
