@@ -4475,9 +4475,23 @@ async function playTorboxStream(i) {
     if (!file) file = videos.sort((a, b) => (b.size || 0) - (a.size || 0))[0] || torrent.files[0];
     // TorBox transcoding HLS: converts DTS/AC3/etc audio to browser-safe AAC
     try {
-      const stream = await torboxApi('stream/createstream', {
+      let stream = await torboxApi('stream/createstream', {
         query: { id: torrentId, file_id: file.id, type: 'torrent', chosen_audio_index: 0 }
       });
+      const audios0 = (stream && stream.metadata && stream.metadata.audios) || [];
+      const codec0 = audios0[0] ? String(audios0[0].codec || '') : '';
+      const unsupportedAudio = /ac-?3|eac|dts|truehd|mlp/i.test(codec0);
+      // WEB-DL Dolby audio often passes through untranscoded and browsers play it silent.
+      // Forcing a resolution makes TorBox transcode (audio becomes browser-safe AAC).
+      if (stream && unsupportedAudio && !stream.is_transcoding) {
+        try {
+          const forced = await torboxApi('stream/createstream', {
+            query: { id: torrentId, file_id: file.id, type: 'torrent',
+              chosen_audio_index: 0, chosen_resolution_index: 0 }
+          });
+          if (forced && forced.hls_url) stream = forced;
+        } catch {}
+      }
       if (stream && stream.hls_url) {
         const audios = (stream.metadata && stream.metadata.audios) || [];
         const codec = audios[0] ? audios[0].codec : '?';
