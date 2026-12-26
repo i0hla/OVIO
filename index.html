@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="ar" dir="rtl" class="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -843,6 +843,13 @@ body.lights-off #playerFrameWrap {
 </header>
 
 <!-- Group Chat Panel -->
+<style>
+@keyframes chatDrop { from { opacity:0; transform:translateY(-22px) scale(0.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+#chatPanel.chat-open { animation: chatDrop 0.38s cubic-bezier(0.22,1,0.36,1); transform-origin: top center; }
+input[type="color"].cinevex-color { -webkit-appearance:none; appearance:none; width:52px; height:52px; border-radius:16px; border:2px solid rgba(255,255,255,0.18); background:none; cursor:pointer; padding:0; }
+input[type="color"].cinevex-color::-webkit-color-swatch-wrapper { padding:3px; }
+input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-radius:12px; }
+</style>
 <div id="chatPanel" class="hidden fixed top-[76px] z-[80] w-[380px] max-w-[94vw] rounded-[26px] border border-white/15 bg-[#08080b]/97 backdrop-blur-2xl shadow-[0_36px_100px_-20px_rgba(0,0,0,0.95)] overflow-hidden flex-col" style="inset-inline-end:16px;height:min(620px,calc(100dvh - 96px))">
   <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
     <div class="w-9 h-9 rounded-full bg-gold/15 border border-gold/30 flex items-center justify-center">
@@ -1561,6 +1568,30 @@ body.lights-off #playerFrameWrap {
         <div class="space-y-2.5">
           <label class="block text-[11px] font-bold uppercase tracking-[0.16em] text-ivory/50" id="profThemeLabel">Site Theme</label>
           <div id="profBannerPicker" class="flex flex-wrap items-center gap-3"></div>
+          <div class="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-ivory/50" id="customPaletteLabel">Custom Colors</p>
+            <div class="flex items-center gap-2" id="colorModeRow">
+              <label class="flex-1"><input type="radio" name="colorMode" value="1" class="peer sr-only" onchange="onCustomColorChange()" /><span class="block text-center px-3 py-2 rounded-xl text-xs font-bold border border-white/10 text-ivory/60 peer-checked:bg-gold peer-checked:text-black cursor-pointer transition-all">1</span></label>
+              <label class="flex-1"><input type="radio" name="colorMode" value="2" class="peer sr-only" checked onchange="onCustomColorChange()" /><span class="block text-center px-3 py-2 rounded-xl text-xs font-bold border border-white/10 text-ivory/60 peer-checked:bg-gold peer-checked:text-black cursor-pointer transition-all">2</span></label>
+              <label class="flex-1"><input type="radio" name="colorMode" value="3" class="peer sr-only" onchange="onCustomColorChange()" /><span class="block text-center px-3 py-2 rounded-xl text-xs font-bold border border-white/10 text-ivory/60 peer-checked:bg-gold peer-checked:text-black cursor-pointer transition-all">3</span></label>
+            </div>
+            <div class="flex items-end justify-center gap-5">
+              <label class="flex flex-col items-center gap-1.5">
+                <input type="color" id="customColor1" class="cinevex-color" value="#e11d48" oninput="onCustomColorChange()" />
+                <span class="text-[9px] font-bold text-ivory/45" data-color-label="1">Color 1</span>
+              </label>
+              <label class="flex flex-col items-center gap-1.5">
+                <input type="color" id="customColor2" class="cinevex-color" value="#a855f7" oninput="onCustomColorChange()" />
+                <span class="text-[9px] font-bold text-ivory/45" data-color-label="2">Color 2</span>
+              </label>
+              <label class="flex flex-col items-center gap-1.5">
+                <input type="color" id="customColor3" class="cinevex-color" value="#3b82f6" oninput="onCustomColorChange()" />
+                <span class="text-[9px] font-bold text-ivory/45" data-color-label="3">Color 3</span>
+              </label>
+            </div>
+            <p class="text-[10px] text-ivory/40 text-center" id="customPaletteHint">Pick your colors and the whole site blends them live.</p>
+          </div>
+
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <label class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.06] hover:bg-gold hover:text-[#060608] text-ivory border border-white/10 cursor-pointer transition-all inline-flex items-center gap-1.5">
               <i data-lucide="image-up" class="w-3.5 h-3.5"></i><span data-i18n="prof_upload_banner">Upload Banner</span>
@@ -2254,7 +2285,49 @@ function applySiteTheme(key) {
     `radial-gradient(ellipse 48% 40% at 90% 86%, ${theme.tint}, transparent 60%)`;
   safeSet('cinevex_theme', key);
 }
-applySiteTheme(safeGet('cinevex_theme', 'obsidian'));
+if (safeGet('cinevex_theme', 'obsidian') !== 'custom') applySiteTheme(safeGet('cinevex_theme', 'obsidian'));
+
+/* ================= Custom color palette (1-3 colors) ================= */
+function hexToRgba(hex, a) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function applyCustomColors(colors) {
+  const list = (colors || []).filter(Boolean);
+  if (!list.length) return;
+  const root = document.documentElement.style;
+  root.setProperty('--gold', list[0]);
+  root.setProperty('--gold-soft', list[1] || list[0]);
+  root.setProperty('--gold-glow', hexToRgba(list[0], 0.35));
+  const spots = [
+    'ellipse 75% 45% at 65% -12%',
+    'ellipse 45% 38% at 8% 38%',
+    'ellipse 52% 42% at 92% 88%'
+  ];
+  document.body.style.backgroundImage = list.map((c, i) =>
+    `radial-gradient(${spots[i % 3]}, ${hexToRgba(c, 0.13)}, transparent 60%)`).join(',');
+  const bannerEl = document.getElementById('profileBanner');
+  if (bannerEl && !(state.myProfile && state.myProfile.bannerURL)) {
+    bannerEl.style.background =
+      `linear-gradient(135deg, ${list.map(c => hexToRgba(c, 0.28)).join(', ')}, #020203 85%)`;
+  }
+  safeSet('cinevex_custom_colors', JSON.stringify(list));
+  safeSet('cinevex_theme', 'custom');
+}
+function readCustomColors() {
+  try { return JSON.parse(safeGet('cinevex_custom_colors', '[]')) || []; }
+  catch (e) { return []; }
+}
+function onCustomColorChange() {
+  const mode = Number((document.querySelector('input[name="colorMode"]:checked') || {}).value || 2);
+  const ids = ['customColor1', 'customColor2', 'customColor3'].slice(0, mode);
+  applyCustomColors(ids.map(id => document.getElementById(id).value));
+}
+if (safeGet('cinevex_theme', '') === 'custom') {
+  const saved = readCustomColors();
+  if (saved.length) applyCustomColors(saved);
+}
+
 
 const BANNER_THEMES = Object.fromEntries(
   Object.entries(SITE_THEMES).map(([k, t]) => [k, t.banner]));
@@ -3699,6 +3772,8 @@ function toggleChatPanel(force) {
   const show = force !== undefined ? force : panel.classList.contains('hidden');
   panel.classList.toggle('hidden', !show);
   panel.classList.toggle('flex', show);
+  panel.classList.remove('chat-open');
+  if (show) { void panel.offsetWidth; panel.classList.add('chat-open'); }
   document.getElementById('chatBtnLabel').textContent = chatText('محادثة', 'Chat');
   document.getElementById('chatPanelTitle').textContent = chatText('محادثة CINEVEX', 'CINEVEX Chat');
   document.getElementById('chatPanelSub').textContent = chatText('دردشة جماعية مع كل المستخدمين', 'Group chat with all users');
