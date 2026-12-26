@@ -729,11 +729,12 @@ body.lights-off #playerFrameWrap {
       </button>
       <!-- Smart Account Avatar Slot (SVG ready for future auth) -->
       <button id="accountAvatarBtn" onclick="toggleAccountPopover(event)" class="account-avatar-btn" aria-label="Account Profile" title="Account">
-        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <svg id="acctAvatarSvg" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="8.5" r="3.6" />
           <path d="M5.2 19.2c1.4-3.1 4-4.7 6.8-4.7s5.4 1.6 6.8 4.7" />
         </svg>
-        <span class="account-status-dot" aria-hidden="true"></span>
+        <img id="acctAvatarImg" src="" alt="" class="hidden w-full h-full rounded-full object-cover" referrerpolicy="no-referrer" />
+        <span id="acctStatusDot" class="account-status-dot" style="background:#6b7280" aria-hidden="true"></span>
       </button>
     </div>
   </div>
@@ -742,15 +743,16 @@ body.lights-off #playerFrameWrap {
 <!-- Smart Account Popover (Future Auth Hook) -->
 <div id="accountPopover" role="menu" aria-label="Account menu">
   <div class="p-4 flex items-center gap-3 border-b border-white/[0.08]">
-    <div class="w-11 h-11 rounded-full bg-white/[0.06] border border-[#d4cdc2]/30 flex items-center justify-center text-ivory shrink-0">
-      <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <div class="w-11 h-11 rounded-full bg-white/[0.06] border border-[#d4cdc2]/30 flex items-center justify-center text-ivory shrink-0 overflow-hidden">
+      <svg id="acctPopAvatarSvg" viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="8.5" r="3.6" />
         <path d="M5.2 19.2c1.4-3.1 4-4.7 6.8-4.7s5.4 1.6 6.8 4.7" />
       </svg>
+      <img id="acctPopAvatarImg" src="" alt="" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" />
     </div>
     <div class="min-w-0">
-      <p class="text-sm font-extrabold text-ivory truncate" data-i18n="account_guest">Guest Profile</p>
-      <p class="text-[11px] text-ivory/45 truncate" data-i18n="account_sync_note">Local session · Ready for sync</p>
+      <p id="acctName" class="text-sm font-extrabold text-ivory truncate">Guest Profile</p>
+      <p id="acctNote" class="text-[11px] text-ivory/45 truncate">Sign in to sync your list</p>
     </div>
   </div>
   <div class="grid grid-cols-2 gap-2 p-3 border-b border-white/[0.08]">
@@ -770,9 +772,51 @@ body.lights-off #playerFrameWrap {
     <button onclick="closeAccountPopover();toggleLanguage()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-ivory/85 hover:bg-white/[0.06] transition-colors">
       <i data-lucide="globe" class="w-4 h-4 text-gold"></i><span data-i18n="account_switch_lang">Switch Language</span>
     </button>
-    <button onclick="onAccountAuthClick()" class="w-full mt-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-gold text-[#09070a] hover:bg-goldSoft transition-colors">
-      <i data-lucide="log-in" class="w-3.5 h-3.5"></i><span data-i18n="account_signin">Sign In / Coming Soon</span>
+    <button id="acctAuthBtn" onclick="onAccountAuthClick()" class="w-full mt-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-gold text-[#09070a] hover:bg-goldSoft transition-colors">
+      <span id="acctAuthIcon" class="inline-flex"><i data-lucide="log-in" class="w-3.5 h-3.5"></i></span><span id="acctAuthLabel">Sign In</span>
     </button>
+  </div>
+</div>
+
+
+<!-- ===================== AUTH MODAL (Firebase) ===================== -->
+<div id="authModal" class="modal-backdrop flex items-center justify-center p-4" onclick="if(event.target===this) closeAuthModal()" aria-modal="true" role="dialog">
+  <div class="modal-panel relative w-full max-w-md rounded-[28px] bg-[#060608] border border-white/15 shadow-[0_40px_110px_-14px_rgba(0,0,0,0.98)] p-6 sm:p-8">
+    <button onclick="closeAuthModal()" aria-label="Close"
+      class="absolute top-4 ltr:right-4 rtl:left-4 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-gold hover:text-black text-ivory border border-white/15 flex items-center justify-center transition-all">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+    <h2 id="authTitle" class="font-display text-3xl text-ivory">Welcome back</h2>
+    <p id="authSubtitle" class="text-xs text-ivory/55 mt-1.5 leading-relaxed">Sign in to sync your saved movies &amp; shows across devices.</p>
+
+    <button id="authGoogleBtn" onclick="authGoogleClick()"
+      class="w-full mt-6 flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-white text-[#111] text-sm font-extrabold hover:bg-goldSoft transition-colors disabled:opacity-60">
+      <svg viewBox="0 0 24 24" class="w-4.5 h-4.5 w-[18px] h-[18px]"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-3.9-3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l3.9-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.2 2.7 1.3 6.6l3.9 3c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>
+      <span id="authGoogleLabel">Continue with Google</span>
+    </button>
+
+    <div class="flex items-center gap-3 my-5">
+      <span class="flex-1 h-px bg-white/10"></span>
+      <span id="authOrLabel" class="text-[10px] font-bold uppercase tracking-widest text-ivory/40">or with email</span>
+      <span class="flex-1 h-px bg-white/10"></span>
+    </div>
+
+    <form onsubmit="return authEmailSubmit(event)" class="space-y-3">
+      <input id="authName" type="text" autocomplete="name" placeholder="Your name"
+        class="hidden w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/12 border-white/10 text-sm text-ivory placeholder-ivory/35 focus:outline-none focus:border-gold/60" />
+      <input id="authEmail" type="email" autocomplete="email" required placeholder="Email"
+        class="w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10 text-sm text-ivory placeholder-ivory/35 focus:outline-none focus:border-gold/60" />
+      <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Password"
+        class="w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10 text-sm text-ivory placeholder-ivory/35 focus:outline-none focus:border-gold/60" />
+      <p id="authError" class="hidden text-xs font-semibold text-rose-400 leading-relaxed"></p>
+      <button id="authSubmitBtn" type="submit"
+        class="w-full px-4 py-3 rounded-2xl bg-gold text-[#09070a] text-sm font-extrabold hover:bg-goldSoft transition-colors disabled:opacity-60">Sign In</button>
+    </form>
+
+    <div class="flex items-center justify-between mt-4 text-xs font-bold">
+      <button id="authModeToggle" onclick="toggleAuthMode()" class="text-gold hover:text-goldSoft transition-colors">Create account</button>
+      <button id="authForgotBtn" onclick="authForgotClick()" class="text-ivory/50 hover:text-ivory transition-colors">Forgot password?</button>
+    </div>
   </div>
 </div>
 
@@ -1208,7 +1252,7 @@ const I18N = {
     mood_eyebrow:'Browse by Mood', mood_heading:'Explore Genres',
     editors_pick:'Editor’s Spotlight', lights_off:'Theater Mode', lights_on:'Lights On',
     share_btn:'Share', link_copied:'Title reference copied!',
-    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Local session · Ready for sync', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In (Coming Soon)', account_soon_msg:'Account system coming soon! Your list & progress are saved locally.', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming'
+    clear_all:'Clear All', account_guest:'Guest Profile', account_sync_note:'Sign in to sync your list', account_watched:'Watched', account_switch_lang:'Switch Language', account_signin:'Sign In', account_soon_msg:'Sign-in is still loading, try again in a moment.', footer_tagline:'Prestige Cinema Edition', footer_credit:'Metadata & artwork via TMDB · Multi-server streaming'
   },
   'ar-SA': {
     nav_home:'الرئيسية', nav_search:'بحث', my_list:'قائمتي', my_list_short:'المحفوظة',
@@ -1236,7 +1280,7 @@ const I18N = {
     mood_eyebrow:'حسب المزاج', mood_heading:'استكشف التصنيفات',
     editors_pick:'اختيار المحررين', lights_off:'وضع السينما', lights_on:'تشغيل الإضاءة',
     share_btn:'مشاركة', link_copied:'تم نسخ معلومات العمل!',
-    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'جلسة محلية · جاهز للمزامنة', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول (قريباً)', account_soon_msg:'نظام الحسابات قادم قريباً! قائمتك وتقدمك محفوظة محلياً حالياً.', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات'
+    clear_all:'مسح الكل', account_guest:'حساب زائر', account_sync_note:'سجّل دخولك لمزامنة قائمتك', account_watched:'مشاهدات', account_switch_lang:'تغيير اللغة', account_signin:'تسجيل الدخول', account_soon_msg:'تسجيل الدخول لسا يتحمّل، جرّب بعد لحظة.', footer_tagline:'الإصدار السينمائي الفاخر', footer_credit:'البيانات والأغلفة عبر TMDB · بث متعدد السيرفرات'
   }
 };
 const t = k => I18N[state.lang][k] || k;
@@ -1273,6 +1317,7 @@ function toggleWatchlistItem(item) {
     showToast(t('added_watchlist'));
   }
   safeSet('cinevex_watchlist', JSON.stringify(state.watchlist));
+  if (window.CinevexAuth) window.CinevexAuth.queueWatchlistSync(k, exists ? null : state.watchlist[k]);
   updateWatchlistBadge();
   syncAllBookmarkButtons(type, item.id);
   if (state.currentView === 'collection' && state.col.key === 'watchlist') renderWatchlistGrid();
@@ -1297,6 +1342,21 @@ function syncAllBookmarkButtons(type, id) {
     if (qb) qb.classList.toggle('is-saved', saved);
     if (qt) qt.textContent = saved ? t('saved_in_list') : t('add_my_list');
   }
+}
+
+function refreshAllBookmarkButtons() {
+  document.querySelectorAll('[data-bm]').forEach(btn => {
+    const i = btn.dataset.bm.indexOf('_');
+    if (i > 0) btn.classList.toggle('is-saved', isInWatchlist(btn.dataset.bm.slice(0, i), btn.dataset.bm.slice(i + 1)));
+  });
+  const curHero = state.heroSlides[state.heroActiveIdx];
+  if (curHero) syncAllBookmarkButtons(curHero.media_type, curHero.id);
+  if (state.player.id) syncAllBookmarkButtons(state.player.type, state.player.id);
+  if (state.ql.item) syncAllBookmarkButtons(state.ql.item.media_type, state.ql.item.id);
+  updateWatchlistBadge();
+  const sc = document.getElementById('acctSavedCount');
+  if (sc) sc.textContent = String(Object.keys(state.watchlist).length);
+  if (state.currentView === 'collection' && state.col.key === 'watchlist') renderWatchlistGrid();
 }
 
 function toggleWatchlistById(ev, id, type, title, poster, backdrop, rating, date) {
@@ -1385,7 +1445,133 @@ function toggleAccountPopover(ev) {
   }
 }
 function closeAccountPopover() { accountPopoverEl.classList.remove('open'); }
-function onAccountAuthClick() { closeAccountPopover(); showToast(t('account_soon_msg')); }
+/* ===================== ACCOUNT / AUTH UI (Firebase bridge) ===================== */
+let authMode = 'signin';
+function authTexts() {
+  return isAr() ? {
+    signinTitle:'أهلاً بعودتك', signupTitle:'إنشاء حساب',
+    subtitle:'سجّل دخولك عشان تتزامن أفلامك ومسلسلاتك المحفوظة بين أجهزتك.',
+    google:'المتابعة عبر Google', or:'أو بالإيميل', name:'اسمك', email:'البريد الإلكتروني', password:'كلمة المرور',
+    signin:'تسجيل الدخول', signup:'إنشاء الحساب', toSignup:'ما عندك حساب؟ أنشئ حساب', toSignin:'عندك حساب؟ سجّل دخولك',
+    forgot:'نسيت كلمة المرور؟', signout:'تسجيل الخروج', synced:'قائمتك متزامنة ☁', guest:'حساب زائر',
+    guestNote:'سجّل دخولك لمزامنة قائمتك', working:'جارٍ التنفيذ…'
+  } : {
+    signinTitle:'Welcome back', signupTitle:'Create account',
+    subtitle:'Sign in to sync your saved movies & shows across devices.',
+    google:'Continue with Google', or:'or with email', name:'Your name', email:'Email', password:'Password',
+    signin:'Sign In', signup:'Create Account', toSignup:'New here? Create account', toSignin:'Already have an account? Sign in',
+    forgot:'Forgot password?', signout:'Sign Out', synced:'Your list is synced ☁', guest:'Guest Profile',
+    guestNote:'Sign in to sync your list', working:'Working…'
+  };
+}
+function updateAuthModalTexts() {
+  const x = authTexts();
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('authTitle', authMode === 'signup' ? x.signupTitle : x.signinTitle);
+  set('authSubtitle', x.subtitle);
+  set('authGoogleLabel', x.google);
+  set('authOrLabel', x.or);
+  set('authSubmitBtn', authMode === 'signup' ? x.signup : x.signin);
+  set('authModeToggle', authMode === 'signup' ? x.toSignin : x.toSignup);
+  set('authForgotBtn', x.forgot);
+  const nm = document.getElementById('authName'); if (nm) nm.placeholder = x.name;
+  const em = document.getElementById('authEmail'); if (em) em.placeholder = x.email;
+  const pw = document.getElementById('authPassword'); if (pw) { pw.placeholder = x.password; pw.autocomplete = authMode === 'signup' ? 'new-password' : 'current-password'; }
+}
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('authName').classList.toggle('hidden', mode !== 'signup');
+  document.getElementById('authForgotBtn').classList.toggle('invisible', mode === 'signup');
+  hideAuthError();
+  updateAuthModalTexts();
+}
+function toggleAuthMode() { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); }
+function openAuthModal() { setAuthMode('signin'); document.getElementById('authModal').classList.add('open'); icons(); }
+function closeAuthModal() { document.getElementById('authModal').classList.remove('open'); }
+function showAuthError(msg) { const e = document.getElementById('authError'); e.textContent = msg; e.classList.remove('hidden'); }
+function hideAuthError() { const e = document.getElementById('authError'); e.textContent = ''; e.classList.add('hidden'); }
+function setAuthBusy(busy) {
+  ['authGoogleBtn','authSubmitBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = busy; });
+  if (busy) document.getElementById('authSubmitBtn').textContent = authTexts().working;
+  else updateAuthModalTexts();
+}
+function authBridgeReady() {
+  if (window.CinevexAuth && window.CinevexAuth.ready) return true;
+  showAuthError(t('account_soon_msg'));
+  return false;
+}
+async function authGoogleClick() {
+  if (!authBridgeReady()) return;
+  hideAuthError(); setAuthBusy(true);
+  try { await window.CinevexAuth.signInGoogle(); closeAuthModal(); }
+  catch (err) { if (err && err.message) showAuthError(err.message); }
+  finally { setAuthBusy(false); }
+}
+async function authEmailSubmit(ev) {
+  ev.preventDefault();
+  if (!authBridgeReady()) return false;
+  hideAuthError(); setAuthBusy(true);
+  try {
+    await window.CinevexAuth.submitEmail(authMode,
+      document.getElementById('authName').value.trim(),
+      document.getElementById('authEmail').value.trim(),
+      document.getElementById('authPassword').value);
+    closeAuthModal();
+  } catch (err) { if (err && err.message) showAuthError(err.message); }
+  finally { setAuthBusy(false); }
+  return false;
+}
+async function authForgotClick() {
+  if (!authBridgeReady()) return;
+  const email = document.getElementById('authEmail').value.trim();
+  if (!email) { showAuthError(isAr() ? 'اكتب بريدك أولًا ثم اضغط «نسيت كلمة المرور».' : 'Enter your email first, then tap Forgot password.'); return; }
+  hideAuthError(); setAuthBusy(true);
+  try { await window.CinevexAuth.resetPassword(email); showToast(isAr() ? 'أرسلنا رابط إعادة تعيين كلمة المرور لبريدك' : 'Password reset email sent'); }
+  catch (err) { if (err && err.message) showAuthError(err.message); }
+  finally { setAuthBusy(false); }
+}
+function updateAccountUI(user) {
+  const x = authTexts();
+  const nameEl = document.getElementById('acctName');
+  const noteEl = document.getElementById('acctNote');
+  const labelEl = document.getElementById('acctAuthLabel');
+  const iconEl = document.getElementById('acctAuthIcon');
+  const dot = document.getElementById('acctStatusDot');
+  const photo = user && user.photoURL ? user.photoURL : '';
+  [['acctAvatarImg','acctAvatarSvg'], ['acctPopAvatarImg','acctPopAvatarSvg']].forEach(([imgId, svgId]) => {
+    const img = document.getElementById(imgId), svg = document.getElementById(svgId);
+    if (img) { img.src = photo; img.classList.toggle('hidden', !photo); }
+    if (svg) svg.classList.toggle('hidden', Boolean(photo));
+  });
+  if (user) {
+    nameEl.textContent = user.displayName || user.email || x.guest;
+    noteEl.textContent = (user.email ? user.email + ' · ' : '') + x.synced;
+    labelEl.textContent = x.signout;
+    iconEl.innerHTML = '<i data-lucide="log-out" class="w-3.5 h-3.5"></i>';
+    if (dot) dot.style.background = '#34d399';
+  } else {
+    nameEl.textContent = x.guest;
+    noteEl.textContent = x.guestNote;
+    labelEl.textContent = x.signin;
+    iconEl.innerHTML = '<i data-lucide="log-in" class="w-3.5 h-3.5"></i>';
+    if (dot) dot.style.background = '#6b7280';
+  }
+  const sc = document.getElementById('acctSavedCount');
+  if (sc) sc.textContent = String(Object.keys(state.watchlist).length);
+  const hc = document.getElementById('acctHistoryCount');
+  if (hc) hc.textContent = String(Object.keys(state.watchProgress).length);
+  icons();
+}
+async function onAccountAuthClick() {
+  closeAccountPopover();
+  const user = window.CinevexAuth && window.CinevexAuth.user;
+  if (user) {
+    try { await window.CinevexAuth.signOutUser(); }
+    catch { showToast(isAr() ? 'تعذر تسجيل الخروج، جرّب مرة ثانية' : 'Could not sign out, try again'); }
+  } else {
+    openAuthModal();
+  }
+}
 document.addEventListener('click', e => {
   if (accountPopoverEl.classList.contains('open') && !e.target.closest('#accountPopover') && !e.target.closest('#accountAvatarBtn')) {
     closeAccountPopover();
@@ -1711,6 +1897,7 @@ function removeContinueItem(ev, key) {
 function clearContinueWatching() {
   state.watchProgress = {};
   safeSet('cinevex_progress', '{}');
+  if (window.CinevexAuth) window.CinevexAuth.clearProgressSync();
   renderContinueWatching();
 }
 
@@ -2212,6 +2399,7 @@ function saveProgress(seconds, extra = {}) {
     updatedAt: Date.now()
   };
   safeSet('cinevex_progress', JSON.stringify(state.watchProgress));
+  if (window.CinevexAuth) window.CinevexAuth.queueProgressSync(`${state.player.type}_${state.player.id}`, state.watchProgress[`${state.player.type}_${state.player.id}`]);
   const badge = document.getElementById('progressStatusBadge');
   badge.classList.remove('hidden'); badge.classList.add('flex');
   const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60).toString().padStart(2, '0');
@@ -2253,6 +2441,8 @@ function applyLanguageUI() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (dict[el.dataset.i18nPlaceholder]) el.placeholder = dict[el.dataset.i18nPlaceholder]; });
   renderNavPills();
   updateWatchlistBadge();
+  updateAuthModalTexts();
+  updateAccountUI(window.CinevexAuth ? window.CinevexAuth.user : null);
 }
 
 async function toggleLanguage() {
@@ -2377,6 +2567,282 @@ function observeReveals() {
   updateNavbar();
   loadHomeView();
 })();
+</script>
+
+<script type="module">
+/* ===================== FIREBASE AUTH + FIRESTORE SYNC =====================
+   Project: cinevex-i0hla (free Spark plan)
+   Data layout (owner-only via Firestore rules):
+     users/{uid}/watchlist/{movie_123|tv_456}
+     users/{uid}/progress/{movie_123|tv_456}
+   Guest items saved locally are merged into the account on first sign-in. */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
+  signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD7gO5fsv5ggpX7HS4R5neitq3G9VpXOKA",
+  authDomain: "cinevex-i0hla.firebaseapp.com",
+  projectId: "cinevex-i0hla",
+  storageBucket: "cinevex-i0hla.firebasestorage.app",
+  messagingSenderId: "998366073794",
+  appId: "1:998366073794:web:2d5db830aefaa5e5e2bc5b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+getRedirectResult(auth).catch(() => {});
+
+let currentUser = null;
+let unsubWatchlist = null;
+let unsubProgress = null;
+let watchlistCloudReady = false;
+let progressCloudReady = false;
+const progressTimers = {};
+
+const OWNER_KEY = 'cinevex_account_owner';
+const localOwner = () => safeGet(OWNER_KEY, '');
+
+function cleanWatchlistItem(i) {
+  return {
+    id: Number(i.id) || i.id,
+    media_type: i.media_type === 'tv' ? 'tv' : 'movie',
+    title: String(i.title || ''),
+    poster_path: String(i.poster_path || ''),
+    backdrop_path: String(i.backdrop_path || ''),
+    vote_average: Number(i.vote_average) || 0,
+    release_date: String(i.release_date || ''),
+    addedAt: Number(i.addedAt) || Date.now()
+  };
+}
+function cleanProgressItem(i) {
+  return {
+    timestamp: Number(i.timestamp) || 0,
+    duration: Number(i.duration) || 0,
+    season: Number(i.season) || 1,
+    episode: Number(i.episode) || 1,
+    title: String(i.title || ''),
+    poster_path: String(i.poster_path || ''),
+    backdrop_path: String(i.backdrop_path || ''),
+    updatedAt: Number(i.updatedAt) || Date.now()
+  };
+}
+function syncErrorToast() {
+  showToast(isAr() ? 'تعذرت المزامنة مع حسابك، قائمتك محفوظة محليًا' : 'Sync failed, your list is saved locally');
+}
+
+function subscribeWatchlist(user) {
+  watchlistCloudReady = false;
+  const ref = collection(db, 'users', user.uid, 'watchlist');
+  unsubWatchlist = onSnapshot(ref, async snap => {
+    const cloud = {};
+    snap.forEach(d => { cloud[d.id] = cleanWatchlistItem(d.data()); });
+    if (!watchlistCloudReady) {
+      watchlistCloudReady = true;
+      const canMergeLocal = !localOwner() || localOwner() === user.uid;
+      const merged = { ...cloud };
+      const toUpload = [];
+      if (canMergeLocal) {
+        Object.entries(state.watchlist).forEach(([k, item]) => {
+          const clean = cleanWatchlistItem(item);
+          if (!merged[k] || clean.addedAt > (merged[k].addedAt || 0)) {
+            merged[k] = clean;
+            toUpload.push([k, clean]);
+          }
+        });
+      }
+      state.watchlist = merged;
+      safeSet('cinevex_watchlist', JSON.stringify(state.watchlist));
+      safeSet(OWNER_KEY, user.uid);
+      refreshAllBookmarkButtons();
+      if (toUpload.length) {
+        try {
+          const batch = writeBatch(db);
+          toUpload.forEach(([k, item]) => batch.set(doc(db, 'users', user.uid, 'watchlist', k), item));
+          await batch.commit();
+        } catch { syncErrorToast(); }
+      }
+    } else {
+      state.watchlist = cloud;
+      safeSet('cinevex_watchlist', JSON.stringify(state.watchlist));
+      refreshAllBookmarkButtons();
+    }
+  }, () => syncErrorToast());
+}
+
+function subscribeProgress(user) {
+  progressCloudReady = false;
+  const ref = collection(db, 'users', user.uid, 'progress');
+  unsubProgress = onSnapshot(ref, async snap => {
+    const cloud = {};
+    snap.forEach(d => { cloud[d.id] = cleanProgressItem(d.data()); });
+    if (!progressCloudReady) {
+      progressCloudReady = true;
+      const canMergeLocal = !localOwner() || localOwner() === user.uid;
+      const merged = { ...cloud };
+      const toUpload = [];
+      if (canMergeLocal) {
+        Object.entries(state.watchProgress).forEach(([k, item]) => {
+          const clean = cleanProgressItem(item);
+          if (!merged[k] || clean.updatedAt > (merged[k].updatedAt || 0)) {
+            merged[k] = clean;
+            toUpload.push([k, clean]);
+          }
+        });
+      }
+      state.watchProgress = merged;
+      safeSet('cinevex_progress', JSON.stringify(state.watchProgress));
+      if (typeof renderContinueWatching === 'function') renderContinueWatching();
+      if (toUpload.length) {
+        try {
+          const batch = writeBatch(db);
+          toUpload.forEach(([k, item]) => batch.set(doc(db, 'users', user.uid, 'progress', k), item));
+          await batch.commit();
+        } catch { /* progress sync is best-effort */ }
+      }
+    } else {
+      Object.entries(cloud).forEach(([k, item]) => {
+        if (!state.watchProgress[k] || item.updatedAt > (state.watchProgress[k].updatedAt || 0)) state.watchProgress[k] = item;
+      });
+      safeSet('cinevex_progress', JSON.stringify(state.watchProgress));
+      if (typeof renderContinueWatching === 'function') renderContinueWatching();
+    }
+  }, () => {});
+}
+
+function friendlyAuthError(err) {
+  const code = (err && err.code) || '';
+  const ar = {
+    'auth/invalid-email': 'البريد الإلكتروني غير صحيح.',
+    'auth/user-not-found': 'ما فيه حساب بهذا البريد، أنشئ حساب أولًا.',
+    'auth/wrong-password': 'كلمة المرور غير صحيحة.',
+    'auth/invalid-credential': 'البريد أو كلمة المرور غير صحيحة.',
+    'auth/email-already-in-use': 'هذا البريد مسجل من قبل، سجّل دخولك بدل إنشاء حساب.',
+    'auth/weak-password': 'كلمة المرور قصيرة، لازم 6 أحرف على الأقل.',
+    'auth/too-many-requests': 'محاولات كثيرة، انتظر شوي وجرّب مرة ثانية.',
+    'auth/network-request-failed': 'مشكلة في الاتصال، تأكد من الإنترنت وجرّب مرة ثانية.',
+    'auth/popup-closed-by-user': '',
+    'auth/cancelled-popup-request': ''
+  };
+  const en = {
+    'auth/invalid-email': 'That email address looks invalid.',
+    'auth/user-not-found': 'No account with this email, create one first.',
+    'auth/wrong-password': 'Wrong password.',
+    'auth/invalid-credential': 'Email or password is incorrect.',
+    'auth/email-already-in-use': 'This email is already registered, sign in instead.',
+    'auth/weak-password': 'Password is too short, use at least 6 characters.',
+    'auth/too-many-requests': 'Too many attempts, wait a bit and try again.',
+    'auth/network-request-failed': 'Network problem, check your connection and try again.',
+    'auth/popup-closed-by-user': '',
+    'auth/cancelled-popup-request': ''
+  };
+  const map = isAr() ? ar : en;
+  const msg = code in map ? map[code] : (isAr() ? 'صار خطأ، جرّب مرة ثانية.' : 'Something went wrong, try again.');
+  return new Error(msg);
+}
+
+window.CinevexAuth = {
+  ready: true,
+  user: null,
+
+  async signInGoogle() {
+    try { sessionStorage.setItem('cinevex_just_signed_in', '1'); } catch {}
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      throw friendlyAuthError(err);
+    }
+  },
+
+  async submitEmail(mode, name, email, password) {
+    try { sessionStorage.setItem('cinevex_just_signed_in', '1'); } catch {}
+    try {
+      if (mode === 'signup') {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        if (name) { try { await updateProfile(cred.user, { displayName: name }); updateAccountUI(cred.user); } catch {} }
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+    } catch (err) { throw friendlyAuthError(err); }
+  },
+
+  async resetPassword(email) {
+    try { await sendPasswordResetEmail(auth, email); }
+    catch (err) { throw friendlyAuthError(err); }
+  },
+
+  async signOutUser() {
+    await signOut(auth);
+    // Clear the local copy so the next person on this device does not see
+    // this account's list. Everything is safe in the cloud and returns on sign-in.
+    state.watchlist = {};
+    state.watchProgress = {};
+    safeSet('cinevex_watchlist', '{}');
+    safeSet('cinevex_progress', '{}');
+    safeSet(OWNER_KEY, '');
+    refreshAllBookmarkButtons();
+    if (typeof renderContinueWatching === 'function') renderContinueWatching();
+    showToast(isAr() ? 'تم تسجيل الخروج، قائمتك محفوظة في حسابك' : 'Signed out, your list is saved in your account');
+  },
+
+  queueWatchlistSync(key, item) {
+    if (!currentUser) return; // guest: local only, merged on sign-in
+    const ref = doc(db, 'users', currentUser.uid, 'watchlist', key);
+    const op = item ? setDoc(ref, cleanWatchlistItem(item)) : deleteDoc(ref);
+    op.catch(() => syncErrorToast());
+  },
+
+  queueProgressSync(key, item) {
+    if (!currentUser || !item) return;
+    clearTimeout(progressTimers[key]);
+    progressTimers[key] = setTimeout(() => {
+      setDoc(doc(db, 'users', currentUser.uid, 'progress', key), cleanProgressItem(item)).catch(() => {});
+    }, 4000);
+  },
+
+  async clearProgressSync() {
+    if (!currentUser) return;
+    try {
+      const snap = await getDocs(collection(db, 'users', currentUser.uid, 'progress'));
+      const batch = writeBatch(db);
+      snap.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    } catch { /* best-effort */ }
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  const wasSignedIn = Boolean(currentUser);
+  currentUser = user;
+  window.CinevexAuth.user = user;
+  if (unsubWatchlist) { unsubWatchlist(); unsubWatchlist = null; }
+  if (unsubProgress) { unsubProgress(); unsubProgress = null; }
+  updateAccountUI(user);
+  if (user) {
+    subscribeWatchlist(user);
+    subscribeProgress(user);
+    let justSignedIn = false;
+    try { justSignedIn = sessionStorage.getItem('cinevex_just_signed_in') === '1'; sessionStorage.removeItem('cinevex_just_signed_in'); } catch {}
+    if (!wasSignedIn && justSignedIn) {
+      showToast(isAr()
+        ? `أهلاً ${user.displayName || ''}، قائمتك تتزامن مع حسابك ☁`.replace('  ', ' ')
+        : `Welcome${user.displayName ? ' ' + user.displayName : ''}, your list now syncs to your account ☁`);
+    }
+  }
+});
 </script>
 </body>
 </html>
