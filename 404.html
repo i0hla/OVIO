@@ -1370,7 +1370,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
       <!-- Video Console -->
       <div id="playerFrameWrap" class="rounded-[26px] overflow-hidden bg-black border border-white/15 shadow-[0_36px_100px_-20px_rgba(0,0,0,0.96),0_0_80px_-24px_rgba(212, 205, 194, 0.165)]">
         <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#050507]/98 border-b border-white/10">
-          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar drag-scroll">
+          <div class="flex items-center gap-2 relative">
             <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ivory/50 shrink-0" data-i18n="servers_label">Servers:</span>
             <div id="serverButtonsRow" class="flex items-center gap-1.5"></div>
           </div>
@@ -1748,6 +1748,9 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
               <option value="stellar">★ Stellar 4K (Default)</option>
               <option value="cinelite">CineLite HD</option>
               <option value="vidora">Vidora 4K</option>
+              <option value="vidfast">VidFast</option>
+              <option value="cinesrc">CineSrc</option>
+              <option value="embedmaster">EmbedMaster</option>
               <option value="bingeapi">BingeAPI 4K</option>
               <option value="videasy">Videasy HD</option>
               <option value="vidsrc">VidSrc Pro</option>
@@ -1922,11 +1925,14 @@ const safeGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch {
 const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const safeJSON = (r, d) => { try { return JSON.parse(r || '') || d; } catch { return d; } };
 
-const SERVER_ORDER = ['stellar', 'cinelite', 'vidora', 'bingeapi', 'videasy', 'vidsrc', 'multiembed'];
+const SERVER_ORDER = ['stellar', 'cinelite', 'vidora', 'vidfast', 'cinesrc', 'embedmaster', 'bingeapi', 'videasy', 'vidsrc', 'multiembed'];
 const SERVER_LABELS = {
   stellar: '★ Stellar 4K (Default)',
   cinelite: 'CineLite HD',
   vidora: 'Vidora 4K',
+  vidfast: 'VidFast',
+  cinesrc: 'CineSrc',
+  embedmaster: 'EmbedMaster',
   bingeapi: 'BingeAPI 4K',
   videasy: 'Videasy HD',
   vidsrc: 'VidSrc Pro',
@@ -3647,22 +3653,47 @@ function toggleCurrentPlayerWatchlist() {
 }
 
 function renderServerButtons() {
-  document.getElementById('serverButtonsRow').innerHTML = SERVER_ORDER.map(k => `
-    <button onclick="selectServer('${k}')" data-server="${k}" class="server-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs"></button>`).join('');
+  const top = SERVER_ORDER.slice(0, 3), rest = SERVER_ORDER.slice(3);
+  document.getElementById('serverButtonsRow').innerHTML =
+    top.map(k => `<button onclick="selectServer('${k}')" data-server="${k}" class="server-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs"></button>`).join('')
+    + `<div class="relative shrink-0"><button id="moreServersBtn" onclick="toggleMoreServers(event)" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/[0.06] hover:bg-white/[0.12] text-ivory/80 border border-white/10"></button>`
+    + `<div id="moreServersMenu" class="hidden absolute top-[calc(100%+8px)] start-0 z-50 w-52 p-2 rounded-2xl bg-[#0a0a0e]/98 border border-white/12 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.95)]">`
+    + rest.map(k => `<button onclick="selectServer('${k}')" data-server="${k}" class="server-pill w-full text-start px-3.5 py-2 rounded-xl text-xs block"></button>`).join('')
+    + `</div></div>`;
   updateServerButtonsUI();
 }
+function toggleMoreServers(ev) {
+  ev.stopPropagation();
+  document.getElementById('moreServersMenu').classList.toggle('hidden');
+}
+document.addEventListener('click', e => {
+  const m = document.getElementById('moreServersMenu');
+  if (m && !m.classList.contains('hidden') && !e.target.closest('#moreServersMenu')) m.classList.add('hidden');
+});
 function updateServerButtonsUI() {
   const sub = document.getElementById('activeServerSubNode');
   if (sub) sub.textContent = SERVER_LABELS[state.player.server];
   document.querySelectorAll('.server-pill').forEach(btn => {
     const k = btn.dataset.server;
-    btn.textContent = SERVER_LABELS[k];
-    btn.className = 'server-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs ' + (k === state.player.server
-      ? 'font-extrabold bg-gold text-[#09070a] shadow-lg shadow-white/10'
-      : 'font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-ivory/80 border border-white/10');
+    const inMenu = !!btn.closest('#moreServersMenu');
+    btn.textContent = (k === state.player.server ? '● ' : '') + SERVER_LABELS[k];
+    btn.className = 'server-pill text-xs ' + (inMenu ? 'w-full text-start px-3.5 py-2 rounded-xl block ' : 'shrink-0 px-3.5 py-1.5 rounded-full ')
+      + (k === state.player.server
+        ? 'font-extrabold bg-gold text-[#09070a] shadow-lg shadow-white/10'
+        : 'font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-ivory/80 border border-white/10');
   });
+  const moreBtn = document.getElementById('moreServersBtn');
+  if (moreBtn) {
+    const rest = SERVER_ORDER.slice(3);
+    const activeInRest = rest.includes(state.player.server);
+    moreBtn.textContent = (isAr() ? 'المزيد +' : 'More +') + rest.length + ' ▾';
+    moreBtn.className = 'px-3.5 py-1.5 rounded-full text-xs border ' + (activeInRest
+      ? 'font-extrabold bg-gold text-[#09070a] border-gold'
+      : 'font-bold bg-white/[0.06] hover:bg-white/[0.12] text-ivory/80 border-white/10');
+  }
 }
 function selectServer(k) {
+  const m = document.getElementById('moreServersMenu'); if (m) m.classList.add('hidden');
   stopTorboxVideo();
   if (!SERVER_ORDER.includes(k)) return;
   state.player.server = k; updateServerButtonsUI(); updatePlayerIframe();
@@ -3700,6 +3731,27 @@ function buildEmbedUrl(server, { id, type, season, episode, resume, lang }) {
     return type === 'tv'
       ? `https://vidora.ac/tv/${id}/${season}/${episode}?${p}`
       : `https://vidora.ac/movie/${id}?${p}`;
+  }
+  if (server === 'vidfast') {
+    const p = new URLSearchParams({ autoPlay: 'true', theme: 'd4cdc2', sub: loc === 'ar' ? 'ar' : 'en' });
+    if (type === 'tv') { p.set('nextButton', 'true'); p.set('autoNext', 'true'); }
+    if (resume > 5) p.set('startAt', String(Math.floor(resume)));
+    return type === 'tv'
+      ? `https://player.vidfast.vc/tv/${id}/${season}/${episode}?${p}`
+      : `https://player.vidfast.vc/movie/${id}?${p}`;
+  }
+  if (server === 'cinesrc') {
+    const p = new URLSearchParams({ color: '#d4cdc2', autoplay: 'true', autoskip: 'true', quality: '1080' });
+    if (resume > 5) { p.set('t', String(Math.floor(resume))); p.set('continueprompt', 'false'); }
+    return type === 'tv'
+      ? `https://cinesrc.st/embed/tv/${id}?s=${season}&e=${episode}&${p}`
+      : `https://cinesrc.st/embed/movie/${id}?${p}`;
+  }
+  if (server === 'embedmaster') {
+    const p = new URLSearchParams({ skin: 'onyx', welcome_page: 'off', autoplay: 'on' });
+    return type === 'tv'
+      ? `https://embedmaster.link/tv/${id}/${season}/${episode}?${p}`
+      : `https://embedmaster.link/movie/${id}?${p}`;
   }
   if (server === 'bingeapi') {
     const p = new URLSearchParams({ color: 'D4CDC2', autoplay: '1', servers: '80,94,87,88,81' });
@@ -5273,6 +5325,10 @@ window.addEventListener('message', ev => {
         const e = String(d.info || '').toLowerCase();
         if (e.includes('all servers') || e.includes('no sources') || e.includes('not be found')) switchToNextServer(true);
       }
+      return;
+    }
+    if (d.type === 'cinesrc:timeupdate' && typeof d.currentTime === 'number') {
+      saveProgress(d.currentTime, { duration: d.duration });
       return;
     }
     if (d.type === 'PLAYER_EVENT' && d.data && typeof d.data.currentTime === 'number') {
