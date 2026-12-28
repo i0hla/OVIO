@@ -1925,15 +1925,15 @@ const safeGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch {
 const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const safeJSON = (r, d) => { try { return JSON.parse(r || '') || d; } catch { return d; } };
 
-const SERVER_ORDER = ['stellar', 'cinelite', 'vidora', 'vidfast', 'cinesrc', 'embedmaster', 'bingeapi', 'videasy', 'vidsrc', 'multiembed'];
+const SERVER_ORDER = ['bingeapi', 'stellar', 'vidora', 'cinelite', 'vidfast', 'cinesrc', 'embedmaster', 'videasy', 'vidsrc', 'multiembed'];
 const SERVER_LABELS = {
-  stellar: '★ Stellar 4K (Default)',
+  stellar: 'Stellar 4K',
   cinelite: 'CineLite HD',
   vidora: 'Vidora 4K',
   vidfast: 'VidFast',
   cinesrc: 'CineSrc',
   embedmaster: 'EmbedMaster',
-  bingeapi: 'BingeAPI 4K',
+  bingeapi: '★ Binge 4K API',
   videasy: 'Videasy HD',
   vidsrc: 'VidSrc Pro',
   multiembed: 'MultiEmbed'
@@ -1980,7 +1980,7 @@ const state = {
     photoURL: '',
     bannerURL: '',
     showFavorites: true,
-    defaultServer: 'stellar',
+    defaultServer: 'bingeapi',
     autoPlayHero: true,
     autoFailover: true
   },
@@ -2739,7 +2739,7 @@ async function saveProfileEdits() {
 }
 function resetProfilePrefs() {
   const keep = { photoURL: state.profilePrefs.photoURL, bannerURL: state.profilePrefs.bannerURL, handle: state.profilePrefs.handle };
-  state.profilePrefs = { avatar: 'user', banner: 'obsidian', handle: keep.handle, bio: '', favGenres: [28, 878], photoURL: keep.photoURL, bannerURL: keep.bannerURL, showFavorites: true, defaultServer: 'stellar', autoPlayHero: true, autoFailover: true };
+  state.profilePrefs = { avatar: 'user', banner: 'obsidian', handle: keep.handle, bio: '', favGenres: [28, 878], photoURL: keep.photoURL, bannerURL: keep.bannerURL, showFavorites: true, defaultServer: 'bingeapi', autoPlayHero: true, autoFailover: true };
   state.pendingAvatarURL = undefined;
   state.pendingBannerURL = undefined;
   savePrefs();
@@ -3787,7 +3787,7 @@ async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}
   closeQuickLook();
   switchView('player');
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  Object.assign(state.player, { id, type, season, episode, server: (state.profilePrefs && state.profilePrefs.defaultServer) || 'stellar', meta: null });
+  Object.assign(state.player, { id, type, season, episode, server: (state.profilePrefs && state.profilePrefs.defaultServer) || 'bingeapi', meta: null });
   if (!opts.fromRoute) pushRoute(titlePath(type, id, '', ''));
   updateServerButtonsUI();
   updatePlayerIframe();
