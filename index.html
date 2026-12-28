@@ -1747,6 +1747,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
               class="auth-input cursor-pointer">
               <option value="stellar">★ Stellar 4K (Default)</option>
               <option value="cinelite">CineLite HD</option>
+              <option value="vidora">Vidora 4K</option>
               <option value="bingeapi">BingeAPI 4K</option>
               <option value="videasy">Videasy HD</option>
               <option value="vidsrc">VidSrc Pro</option>
@@ -1921,10 +1922,11 @@ const safeGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch {
 const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const safeJSON = (r, d) => { try { return JSON.parse(r || '') || d; } catch { return d; } };
 
-const SERVER_ORDER = ['stellar', 'cinelite', 'bingeapi', 'videasy', 'vidsrc', 'multiembed'];
+const SERVER_ORDER = ['stellar', 'cinelite', 'vidora', 'bingeapi', 'videasy', 'vidsrc', 'multiembed'];
 const SERVER_LABELS = {
   stellar: '★ Stellar 4K (Default)',
   cinelite: 'CineLite HD',
+  vidora: 'Vidora 4K',
   bingeapi: 'BingeAPI 4K',
   videasy: 'Videasy HD',
   vidsrc: 'VidSrc Pro',
@@ -3691,6 +3693,14 @@ function buildEmbedUrl(server, { id, type, season, episode, resume, lang }) {
       ? `https://embed.cinelite.st/tv/${id}/${season}/${episode}?${p}`
       : `https://embed.cinelite.st/movie/${id}?${p}`;
   }
+  if (server === 'vidora') {
+    const p = new URLSearchParams({ primaryColor: 'd4cdc2', iconColor: 'd4cdc2', title: 'true', poster: 'true', autoplay: 'true' });
+    if (type === 'tv') p.set('nextbutton', 'true');
+    if (resume > 5) p.set('startAt', String(Math.floor(resume)));
+    return type === 'tv'
+      ? `https://vidora.ac/tv/${id}/${season}/${episode}?${p}`
+      : `https://vidora.ac/movie/${id}?${p}`;
+  }
   if (server === 'bingeapi') {
     const p = new URLSearchParams({ color: 'D4CDC2', autoplay: '1', servers: '80,94,87,88,81' });
     if (lang === 'ar-SA') { p.set('sub_lang', 'ara'); p.set('sub_os', '1'); }
@@ -5263,6 +5273,10 @@ window.addEventListener('message', ev => {
         const e = String(d.info || '').toLowerCase();
         if (e.includes('all servers') || e.includes('no sources') || e.includes('not be found')) switchToNextServer(true);
       }
+      return;
+    }
+    if (d.type === 'PLAYER_EVENT' && d.data && typeof d.data.currentTime === 'number') {
+      saveProgress(d.data.currentTime, { duration: d.data.duration, season: d.data.season, episode: d.data.episode });
       return;
     }
     if (d.type === 'CINELITE_PLAYBACK_PROGRESS' || d.event === 'CINELITE_PLAYBACK_PROGRESS') {
