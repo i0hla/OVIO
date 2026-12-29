@@ -445,6 +445,17 @@ body.lights-off #playerFrameWrap {
 }
 .hero-edge-mask{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(90deg,var(--bg-void) 0,transparent 34px,transparent calc(100% - 34px),var(--bg-void) 100%)}
 #heroBackdrop.is-loaded{transform:scale(1.08)!important}
+[data-fav],#detailFavBtn,#qlFavBtn{display:none!important}
+#hoverPopup{position:fixed;z-index:90;width:320px;max-width:92vw;border-radius:20px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px -18px rgba(0,0,0,.97);opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.4,1)}
+#hoverPopup.show{opacity:1;transform:none;pointer-events:auto}
+#searchOverlay{background:#050507;backdrop-filter:none}
+#searchOverlay .search-page{height:100dvh;display:flex;flex-direction:column}
+#searchOverlay .search-bar{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(5,5,7,.97),rgba(5,5,7,.88));backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.07)}
+#searchOverlay .search-bar .search-pill{display:flex;align-items:center;gap:12px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);padding:6px 22px;transition:border-color .25s,background .25s,box-shadow .25s}
+#searchOverlay .search-bar .search-pill:focus-within{border-color:var(--gold);background:rgba(255,255,255,.08);box-shadow:0 0 0 4px rgba(212,205,194,.12),0 18px 44px -18px rgba(0,0,0,.9)}
+#searchInput{font-size:19px;font-weight:700;padding:12px 0}
+.search-chip{padding:7px 16px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:rgba(244,241,234,.75);border:1px solid rgba(255,255,255,.1);transition:all .2s;white-space:nowrap}
+.search-chip.on{background:var(--gold);color:#09070a;border-color:transparent}
 .hero-video-wrapper { position: absolute; inset: -3px; overflow: hidden; pointer-events: none; direction: ltr; background: var(--bg-void); }
 .hero-video-wrapper iframe {
   position: absolute; top: 50%; left: 50%;
@@ -724,7 +735,7 @@ body.lights-off #playerFrameWrap {
 #studioSheet.open .sheet-inner { transform: translateY(0); }
 
 /* ===================== ROW & REVEAL ===================== */
-.row-track { padding: 18px 8px 26px; margin: -18px -8px -10px; }
+.row-track { padding: 18px 8px 26px; margin: -18px -8px -10px; overflow-y: hidden !important; }
 .row-btn {
   backdrop-filter: blur(18px);
   background: rgba(15, 13, 19, 0.86);
@@ -1013,19 +1024,22 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== SPOTLIGHT SEARCH OVERLAY ===================== -->
-<div id="searchOverlay" class="modal-backdrop" onclick="if(event.target===this) closeSearchOverlay()" aria-modal="true" role="dialog">
-  <div class="max-w-3xl mx-auto px-4 pt-20 sm:pt-28">
-    <div class="modal-panel rounded-[28px] bg-[#060608]/98 border border-white/15 shadow-[0_32px_90px_-10px_rgba(0,0,0,0.96)] overflow-hidden">
-      <div class="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-white/10">
+<div id="searchOverlay" class="modal-backdrop" aria-modal="true" role="dialog">
+  <div class="search-page max-w-6xl mx-auto w-full">
+    <div class="search-bar px-4 sm:px-6 pt-5 pb-3">
+      <div class="search-pill">
         <i data-lucide="search" class="w-5 h-5 text-gold shrink-0"></i>
         <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
           placeholder="Search movies & TV..." data-i18n-placeholder="search_placeholder"
           class="flex-1 bg-transparent text-base sm:text-lg text-ivory placeholder-ivory/40 focus:outline-none" />
-        <button onclick="closeSearchOverlay()" class="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-ivory/80 transition-colors" aria-label="Close">
+        <button onclick="closeSearchOverlay()" class="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-ivory/80 transition-colors shrink-0" aria-label="Close">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="spotlightResults" class="p-4 sm:p-5 max-h-[60vh] overflow-y-auto no-scrollbar">
+      <div id="searchFilters" class="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1"></div>
+    </div>
+    <div class="flex-1 overflow-y-auto no-scrollbar">
+      <div id="spotlightResults" class="p-4 sm:p-6 pb-28">
         <p class="text-xs text-ivory/45 text-center py-8" data-i18n="spotlight_hint">Start typing to discover movies & TV series instantly, or press Enter for full results.</p>
       </div>
     </div>
@@ -1060,8 +1074,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
         <span id="qlRuntime" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80"></span>
       </div>
       <h2 id="qlTitle" class="font-display text-4xl sm:text-5xl text-ivory leading-[1.02]"></h2>
-      <div id="qlGenres" class="flex flex-wrap gap-2"></div>
-      <p id="qlOverview" class="text-sm text-ivory/80 leading-relaxed"></p>
+      <div id="qlGenres" class="flex flex-wrap gap-2"></div><div id="qlFacts" class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ivory/60"></div>
+      <p id="qlOverview" class="text-sm text-ivory/80 leading-relaxed"></p><div><p class="text-xs font-extrabold text-ivory/50 mb-2" id="qlCastLabel"></p><div id="qlCast" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div></div>
       <div class="pt-2 flex flex-wrap items-center gap-3">
         <button id="qlWatchBtn" class="cta-ivory px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center gap-2">
           <i data-lucide="play" class="w-4 h-4 fill-current"></i><span data-i18n="watch_now">Watch Now</span>
@@ -1215,7 +1229,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== MAIN ===================== -->
-<main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
+<div id="hoverPopup" aria-hidden="true"></div>
+  <main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
 
   <!-- ========== HOME VIEW ========== -->
   <section id="homeView" class="view-section">
@@ -1809,8 +1824,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
     <!-- Saved Titles Preview -->
     <div class="mt-12">
       <div class="flex items-end justify-between mb-5">
-        <h2 id="profileFavHeading" class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="prof_favorites">Favorite Movies</h2>
-        <button id="profileFavSeeAll" onclick="openFavoritesView()" class="text-xs font-bold text-gold hover:text-goldSoft" data-i18n="see_all">Explore All →</button>
+        <h2 id="profileFavHeading" class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="my_list">My List</h2>
+        <button id="profileFavSeeAll" onclick="openWatchlistView()" class="text-xs font-bold text-gold hover:text-goldSoft" data-i18n="see_all">Explore All →</button>
       </div>
       <div id="profileWatchlistRow" class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll"></div>
     </div>
@@ -2316,11 +2331,11 @@ async function tmdb(path, params = {}) {
 
 /* ===================== NETWORKS & STUDIOS ===================== */
 const NETWORKS = {
-  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
-  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
-  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
-  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
-  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
+  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500', logo:'https://image.tmdb.org/t/p/w154/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg', wordmark:'https://cdn.worldvectorlogo.com/logos/netflix-3.svg',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
+  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400', logo:'https://image.tmdb.org/t/p/w154/aS2zvJWn9mwiCOeaaCkIh4wleZS.jpg', wordmark:'https://cdn.simpleicons.org/hbo/white',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
+  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]', logo:'https://image.tmdb.org/t/p/w154/peURlLlr8jggOwK53fJ5wdQl05y.jpg', wordmark:'https://cdn.simpleicons.org/appletv/white',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
+  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400', logo:'https://image.tmdb.org/t/p/w154/emthp39XA2YScoYL1p0sdbAH2WA.jpg', wordmark:'https://upload.wikimedia.org/wikipedia/commons/1/11/Amazon_Prime_Video_logo.svg',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
+  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400', logo:'https://image.tmdb.org/t/p/w154/7rwgEs15tFwyR9NPQ5vpzxTj19Q.jpg', wordmark:'https://cdn.worldvectorlogo.com/logos/disney-2.svg',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
 };
 
 function renderNavPills() {
@@ -2329,16 +2344,14 @@ function renderNavPills() {
   const entries = Object.entries(NETWORKS);
   rail.innerHTML = entries.map(([k, n]) => `
     <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')" data-nav="${k}" class="rail-btn">
-      <span class="w-2.5 h-2.5 rounded-full ${n.dot} shrink-0"></span>
+      <img src="${n.logo}" alt="${esc(n.short)}" class="w-7 h-7 rounded-lg object-cover shrink-0" loading="lazy" />
       <span class="rail-label text-xs font-bold">${esc(n.short)}</span>
     </button>`).join('');
   if (mobileGrid) {
     mobileGrid.innerHTML = entries.map(([k, n]) => `
       <button onclick="closeStudioSheet();openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
         class="studio-tile bg-gradient-to-br ${n.grad} !p-4">
-        <span class="inline-flex items-center gap-2 text-sm font-extrabold text-ivory">
-          <span class="w-2 h-2 rounded-full ${n.dot}"></span>${esc(isAr() ? n.ar : n.short)}
-        </span>
+        <img src="${n.logo}" alt="${esc(n.short)}" class="h-10 w-10 rounded-xl object-cover" loading="lazy" />
       </button>`).join('');
   }
   icons();
@@ -2594,7 +2607,7 @@ function renderProfileView(fillInputs = false) {
   } else if (!isOwn && !d.showFavorites) {
     wlRow.innerHTML = `<p class="text-xs text-ivory/45 py-6">${esc(t('prof_fav_hidden'))}</p>`;
   } else {
-    const list = d.favorites.slice(0, 24);
+    const list = (isOwn ? Object.values(state.watchlist || {}) : []).slice(0, 24);
       wlRow.innerHTML = list.length
       ? list.map(i => posterCard(i, i.media_type)).join('')
       : `<p class="text-xs text-ivory/45 py-6">${esc(isOwn ? t('favorites_empty') : t('prof_fav_empty'))}</p>`;
@@ -2989,9 +3002,24 @@ async function openQuickLook(id, type = 'movie') {
 
   try {
     const [data, vids] = await Promise.all([
-      tmdb(`/${type}/${id}`),
+      tmdb(`/${type}/${id}`, { append_to_response: 'credits' }),
       tmdb(`/${type}/${id}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
     ]);
+    const cast = ((data.credits && data.credits.cast) || []).slice(0, 10);
+    document.getElementById('qlCastLabel').textContent = cast.length ? (isAr() ? 'الممثلون' : 'Cast') : '';
+    document.getElementById('qlCast').innerHTML = cast.map(c => `
+      <div class="shrink-0 w-16 text-center">
+        <img src="${c.profile_path ? IMG_PROFILE + c.profile_path : NO_CAST}" alt="${esc(c.name)}" loading="lazy" class="w-16 h-16 rounded-2xl object-cover border border-white/10" />
+        <p class="text-[10px] font-bold text-ivory/85 mt-1.5 leading-tight line-clamp-2">${esc(c.name)}</p>
+        <p class="text-[9px] text-ivory/45 leading-tight line-clamp-1">${esc(c.character || '')}</p>
+      </div>`).join('');
+    const facts = [];
+    if (data.vote_count) facts.push((isAr() ? 'الأصوات: ' : 'Votes: ') + Number(data.vote_count).toLocaleString());
+    if (data.popularity) facts.push((isAr() ? 'الشعبية: ' : 'Popularity: ') + Math.round(data.popularity));
+    if (type === 'tv' && data.number_of_seasons) facts.push((isAr() ? 'المواسم: ' : 'Seasons: ') + data.number_of_seasons + ' · ' + (isAr() ? 'الحلقات: ' : 'Episodes: ') + (data.number_of_episodes || ''));
+    if (data.original_language) facts.push((isAr() ? 'اللغة: ' : 'Language: ') + data.original_language.toUpperCase());
+    if (data.status) facts.push((isAr() ? 'الحالة: ' : 'Status: ') + data.status);
+    document.getElementById('qlFacts').innerHTML = facts.map(f => `<span>${esc(f)}</span>`).join('');
     const item = { ...data, media_type: type };
     state.ql.item = item;
     document.getElementById('qlBackdrop').src = data.backdrop_path ? IMG_BACKDROP + data.backdrop_path : (data.poster_path ? IMG_POSTER + data.poster_path : NO_POSTER);
@@ -3018,7 +3046,10 @@ async function openQuickLook(id, type = 'movie') {
       state.ql.trailerKey = tr.key;
       toggleBtn.classList.remove('hidden');
       toggleBtn.classList.add('inline-flex');
-      document.getElementById('qlTrailerToggleText').textContent = t('watch_trailer');
+      document.getElementById('qlTrailerToggleText').textContent = t('hide_trailer');
+      state.ql.showingTrailer = true;
+      frame.src = `https://www.youtube-nocookie.com/embed/${tr.key}?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1`;
+      frame.classList.remove('hidden');
     }
     icons();
   } catch (err) {
@@ -3054,8 +3085,30 @@ const searchOverlayEl = document.getElementById('searchOverlay');
 const searchInputEl = document.getElementById('searchInput');
 const spotlightResultsEl = document.getElementById('spotlightResults');
 
+let searchFilter = 'all', searchSort = 'pop', searchItems = [];
+function renderSearchFilters() {
+  const el = document.getElementById('searchFilters');
+  if (!el) return;
+  const chips = [['all', isAr() ? 'الكل' : 'All'], ['movie', isAr() ? 'أفلام' : 'Movies'], ['tv', isAr() ? 'مسلسلات' : 'TV Shows']];
+  const sorts = [['pop', isAr() ? 'الأكثر شعبية' : 'Most popular'], ['rate', isAr() ? 'الأعلى تقييمًا' : 'Top rated'], ['new', isAr() ? 'الأحدث' : 'Newest']];
+  el.innerHTML = chips.map(([k, l]) => `<button class="search-chip ${searchFilter === k ? 'on' : ''}" onclick="searchFilter='${k}';renderSearchFilters();renderSearchResults()">${l}</button>`).join('')
+    + '<span class="w-px bg-white/15 mx-1 shrink-0"></span>'
+    + sorts.map(([k, l]) => `<button class="search-chip ${searchSort === k ? 'on' : ''}" onclick="searchSort='${k}';renderSearchFilters();renderSearchResults()">${l}</button>`).join('');
+}
+function renderSearchResults() {
+  let items = searchItems.filter(it => searchFilter === 'all' || it.media_type === searchFilter);
+  if (searchSort === 'rate') items = [...items].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+  if (searchSort === 'new') items = [...items].sort((a, b) => String(b.release_date || b.first_air_date || '').localeCompare(String(a.release_date || a.first_air_date || '')));
+  if (!items.length) {
+    spotlightResultsEl.innerHTML = `<p class="text-sm text-ivory/60 text-center py-16">${esc(t('no_results'))}</p>`;
+    return;
+  }
+  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">${items.map(it => posterCard(it, it.media_type, 'w-full')).join('')}</div>`;
+  icons();
+}
 function openSearchOverlay() {
   searchOverlayEl.classList.add('open');
+  renderSearchFilters();
   setTimeout(() => searchInputEl.focus(), 60);
 }
 function closeSearchOverlay() { searchOverlayEl.classList.remove('open'); }
@@ -3068,11 +3121,14 @@ searchInputEl.addEventListener('input', e => {
     spotlightResultsEl.innerHTML = `<p class="text-xs text-ivory/45 text-center py-8">${esc(t('spotlight_hint'))}</p>`;
     return;
   }
-  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${Array.from({length:6}, () => `<div class="skeleton h-28 rounded-xl"></div>`).join('')}</div>`;
+  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">${Array.from({length:12}, () => `<div class="skeleton aspect-[2/3] rounded-2xl"></div>`).join('')}</div>`;
   searchTimer = setTimeout(async () => {
     try {
       const d = await tmdb('/search/multi', { query: q, include_adult: 'false' });
-      const items = (d.results || []).filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 6);
+      const items = (d.results || []).filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 36);
+      searchItems = items;
+      renderSearchResults();
+      if (true) return;
       if (!items.length) {
         spotlightResultsEl.innerHTML = `<p class="text-sm text-ivory/60 text-center py-10">${esc(t('no_results'))}</p>`;
         return;
@@ -3223,6 +3279,9 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
   const size = grid ? 'w-full' : 'shrink-0 w-36 sm:w-44 md:w-48';
   return `
     <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${titleEsc}"
+      data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${titleEsc}"
+      data-hover-backdrop="${esc(backdrop)}" data-hover-poster="${esc(poster)}"
+      data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
       class="poster-card ${size} aspect-[2/3]">
       <img src="${src}" alt="${titleEsc}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
            onerror="this.onerror=null;this.src='${NO_POSTER}'" />
@@ -3256,6 +3315,9 @@ function wideCard(item, fallbackType = 'tv') {
   const rt = item.vote_average ? item.vote_average.toFixed(1) : '';
   return `
     <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${title}"
+      data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${title}"
+      data-hover-backdrop="${esc(item.backdrop_path || '')}" data-hover-poster="${esc(item.poster_path || '')}"
+      data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
       class="wide-card shrink-0 w-72 sm:w-80 lg:w-[348px] aspect-[16/9]">
       <img src="${src}" alt="${title}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
            onerror="this.onerror=null;this.src='${NO_POSTER}'" />
@@ -3448,9 +3510,8 @@ async function loadHomeView() {
         ${Object.entries(NETWORKS).map(([k, n]) => `
           <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
             class="studio-tile bg-gradient-to-br ${n.grad} min-h-[112px] flex flex-col justify-between">
-            <span class="w-2.5 h-2.5 rounded-full ${n.dot}"></span>
+            <img src="${n.wordmark}" alt="${esc(n.short)}" class="h-10 sm:h-12 w-auto max-w-[170px] object-contain" loading="lazy" />
             <div>
-              <p class="text-base sm:text-lg font-black text-ivory tracking-tight">${esc(isAr() ? n.ar : n.short)}</p>
               <p class="text-[10px] font-bold uppercase tracking-widest ${n.accent} mt-0.5">${esc(t('see_all'))} →</p>
             </div>
           </button>`).join('')}
@@ -3462,7 +3523,7 @@ async function loadHomeView() {
     { en:'Top Rated Movies', ar:'أفضل الأفلام تقييماً', items: topM, type:'movie', col:'top_rated_all', wide:false },
     { en:'Top Rated TV',     ar:'أفضل المسلسلات تقييماً', items: topTV, type:'tv', col:'top_rated_all', wide:true },
     ...Object.entries(NETWORKS).map(([k, n], idx) => ({
-      en: n.en, ar: n.ar, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
+      en: n.en, ar: n.ar, logo: n.wordmark, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
     }))
   ];
   extraRows.forEach(r => {
@@ -3471,7 +3532,7 @@ async function loadHomeView() {
     sections.push(`
       <div class="reveal">
         <div class="flex items-end justify-between mb-5">
-          <h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>
+          ${r.logo ? `<img src="${r.logo}" alt="${esc(r.en)}" class="h-12 sm:h-14 w-auto max-w-[220px] object-contain" loading="lazy" />` : `<h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>`}
           <button onclick="openCollection('${r.col}', '${esc(r.en)}', '${esc(r.ar)}')" class="text-xs font-bold text-gold hover:text-goldSoft transition-colors">${esc(t('see_all'))} →</button>
         </div>
         <div class="relative group/row">
@@ -3546,6 +3607,59 @@ async function loadHeroLogo(s, type, token) {
   } catch (e) { /* keep text title */ }
 }
 
+let hoverTimer = null, hoverCard = null, mouseX = 0, mouseY = 0;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; }, { passive: true });
+function hideHoverPopup() {
+  const pop = document.getElementById('hoverPopup');
+  if (pop) pop.classList.remove('show');
+  hoverCard = null;
+}
+function showHoverPopup(card) {
+  const pop = document.getElementById('hoverPopup');
+  if (!pop || window.innerWidth < 768) return;
+  const d = card.dataset;
+  const id = +d.hoverId, type = d.hoverType;
+  const saved = isInWatchlist(type, id);
+  const banner = d.hoverBackdrop ? IMG_THUMB + d.hoverBackdrop : (d.hoverPoster ? IMG_POSTER + d.hoverPoster : NO_POSTER);
+  pop.innerHTML = `
+    <div class="relative aspect-[16/9] cursor-pointer" onclick="hideHoverPopup();openPlayer(${id},'${type}',1,1)">
+      <img src="${banner}" class="w-full h-full object-cover block" alt="" />
+      <div class="absolute inset-0" style="background:linear-gradient(0deg,#0a0a0f 2%,transparent 55%)"></div>
+    </div>
+    <div class="p-4 pt-1">
+      <p class="text-sm font-extrabold text-ivory leading-snug">${d.hoverTitle}</p>
+      <p class="text-[11px] font-bold text-gold mt-1">${d.hoverRating ? '★ ' + d.hoverRating : ''}${d.hoverYear ? ' · ' + d.hoverYear : ''} · ${type === 'tv' ? t('tv_badge') : t('movie_badge')}</p>
+      ${d.hoverOverview ? `<p class="text-xs leading-relaxed text-ivory/70 line-clamp-3 mt-2">${d.hoverOverview}</p>` : ''}
+      <div class="flex gap-2 mt-3">
+        <button onclick="hideHoverPopup();openPlayer(${id},'${type}',1,1)" class="flex-1 py-2 rounded-full text-xs font-extrabold bg-gold text-[#09070a] hover:brightness-110 transition">${isAr() ? '▶ تشغيل' : '▶ Play'}</button>
+        <button onclick="toggleWatchlistById(event,${id},'${type}','${d.hoverTitle.replace(/'/g, "\\'")}','${d.hoverPoster}','${d.hoverBackdrop}',${Number(d.hoverRating)||0},'${d.hoverYear}');setTimeout(()=>{if(hoverCard)showHoverPopup(hoverCard)},60)" class="flex-1 py-2 rounded-full text-xs font-bold ${saved ? 'bg-white text-black' : 'bg-white/[0.08] text-ivory border border-white/15 hover:bg-white/[0.16]'} transition">${saved ? (isAr() ? '✓ في قائمتي' : '✓ In my list') : (isAr() ? '+ مشاهدة لاحقًا' : '+ Watch later')}</button>
+      </div>
+    </div>`;
+  pop.classList.add('show');
+  const pw = 320, ph = pop.offsetHeight || 360, gap = 18;
+  let left = mouseX + gap;
+  if (left + pw > window.innerWidth - 10) left = mouseX - pw - gap;
+  left = Math.max(10, left);
+  let top = mouseY - ph / 2;
+  top = Math.max(10, Math.min(top, window.innerHeight - ph - 10));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+document.addEventListener('mouseover', e => {
+  const card = e.target.closest('[data-hover-id]');
+  const pop = document.getElementById('hoverPopup');
+  if (card) {
+    if (hoverCard === card) return;
+    hoverCard = card;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => {}, 420);
+  } else if (!e.target.closest('#hoverPopup')) {
+    clearTimeout(hoverTimer);
+    if (pop && pop.classList.contains('show')) hideHoverPopup();
+    hoverCard = null;
+  }
+});
+document.addEventListener('scroll', () => hideHoverPopup(), true);
 async function setHero(idx) {
   const s = state.heroSlides[idx];
   if (!s) return;
@@ -3781,6 +3895,7 @@ function updatePlayerIframe() {
 }
 
 async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}) {
+  try { closeSearchOverlay(); } catch {}
   document.body.classList.remove('lights-off');
   if (typeof stopDetailTrailer === 'function') stopDetailTrailer();
   if (typeof stopTorboxVideo === 'function') stopTorboxVideo();
@@ -5454,6 +5569,7 @@ function showToast(msg) {
 
 /* ===================== DRAG-TO-SCROLL (LEFT & RIGHT CLICK, NO CONTEXT MENU) ===================== */
 document.addEventListener('contextmenu', e => e.preventDefault());
+
 let drag = null;
 document.addEventListener('mousedown', e => {
   if (e.button !== 0 && e.button !== 2) return;
