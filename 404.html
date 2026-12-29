@@ -450,7 +450,10 @@ body.lights-off #playerFrameWrap {
 #hoverPopup.show{opacity:1;transform:none;pointer-events:auto}
 #searchOverlay{background:#050507;backdrop-filter:none}
 #searchOverlay .search-page{height:100dvh;display:flex;flex-direction:column}
-#searchOverlay .search-bar{position:sticky;top:0;z-index:5;background:rgba(5,5,7,.92);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.09)}
+#searchOverlay .search-bar{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(5,5,7,.97),rgba(5,5,7,.88));backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.07)}
+#searchOverlay .search-bar .search-pill{display:flex;align-items:center;gap:12px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);padding:6px 22px;transition:border-color .25s,background .25s,box-shadow .25s}
+#searchOverlay .search-bar .search-pill:focus-within{border-color:var(--gold);background:rgba(255,255,255,.08);box-shadow:0 0 0 4px rgba(212,205,194,.12),0 18px 44px -18px rgba(0,0,0,.9)}
+#searchInput{font-size:19px;font-weight:700;padding:12px 0}
 .search-chip{padding:7px 16px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:rgba(244,241,234,.75);border:1px solid rgba(255,255,255,.1);transition:all .2s;white-space:nowrap}
 .search-chip.on{background:var(--gold);color:#09070a;border-color:transparent}
 .hero-video-wrapper { position: absolute; inset: -3px; overflow: hidden; pointer-events: none; direction: ltr; background: var(--bg-void); }
@@ -1024,7 +1027,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 <div id="searchOverlay" class="modal-backdrop" aria-modal="true" role="dialog">
   <div class="search-page max-w-6xl mx-auto w-full">
     <div class="search-bar px-4 sm:px-6 pt-5 pb-3">
-      <div class="flex items-center gap-3 rounded-full bg-white/[0.06] border border-white/12 px-5 py-1">
+      <div class="search-pill">
         <i data-lucide="search" class="w-5 h-5 text-gold shrink-0"></i>
         <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
           placeholder="Search movies & TV..." data-i18n-placeholder="search_placeholder"
@@ -3649,7 +3652,7 @@ document.addEventListener('mouseover', e => {
     if (hoverCard === card) return;
     hoverCard = card;
     clearTimeout(hoverTimer);
-    hoverTimer = setTimeout(() => { if (hoverCard === card) showHoverPopup(card); }, 420);
+    hoverTimer = setTimeout(() => {}, 420);
   } else if (!e.target.closest('#hoverPopup')) {
     clearTimeout(hoverTimer);
     if (pop && pop.classList.contains('show')) hideHoverPopup();
@@ -3892,6 +3895,7 @@ function updatePlayerIframe() {
 }
 
 async function openPlayer(id, type = 'movie', season = 1, episode = 1, opts = {}) {
+  try { closeSearchOverlay(); } catch {}
   document.body.classList.remove('lights-off');
   if (typeof stopDetailTrailer === 'function') stopDetailTrailer();
   if (typeof stopTorboxVideo === 'function') stopTorboxVideo();
