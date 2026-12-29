@@ -3244,7 +3244,7 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
   const saved = isInWatchlist(type, item.id);
   const size = grid ? 'w-full' : 'shrink-0 w-36 sm:w-44 md:w-48';
   return `
-    <div onclick="openQuickLook(${item.id}, '${type}')" title="${titleEsc}"
+    <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${titleEsc}"
       data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${titleEsc}"
       data-hover-backdrop="${esc(backdrop)}" data-hover-poster="${esc(poster)}"
       data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
@@ -3280,7 +3280,7 @@ function wideCard(item, fallbackType = 'tv') {
   const yr = (item.release_date || item.first_air_date || '').slice(0, 4);
   const rt = item.vote_average ? item.vote_average.toFixed(1) : '';
   return `
-    <div onclick="openQuickLook(${item.id}, '${type}')" title="${title}"
+    <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${title}"
       data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${title}"
       data-hover-backdrop="${esc(item.backdrop_path || '')}" data-hover-poster="${esc(item.poster_path || '')}"
       data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
@@ -3589,7 +3589,7 @@ function showHoverPopup(card) {
   const saved = isInWatchlist(type, id);
   const banner = d.hoverBackdrop ? IMG_THUMB + d.hoverBackdrop : (d.hoverPoster ? IMG_POSTER + d.hoverPoster : NO_POSTER);
   pop.innerHTML = `
-    <div class="relative aspect-[16/9] cursor-pointer" onclick="hideHoverPopup();openQuickLook(${id},'${type}')">
+    <div class="relative aspect-[16/9] cursor-pointer" onclick="hideHoverPopup();openPlayer(${id},'${type}',1,1)">
       <img src="${banner}" class="w-full h-full object-cover block" alt="" />
       <div class="absolute inset-0" style="background:linear-gradient(0deg,#0a0a0f 2%,transparent 55%)"></div>
     </div>
