@@ -445,6 +445,16 @@ body.lights-off #playerFrameWrap {
 }
 .hero-edge-mask{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(90deg,var(--bg-void) 0,transparent 34px,transparent calc(100% - 34px),var(--bg-void) 100%)}
 #heroBackdrop.is-loaded{transform:scale(1.08)!important}
+:root{--ambient:212,205,194}
+#ambientGlow{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 50% -8%,rgba(var(--ambient),0.20),transparent 65%),radial-gradient(700px 500px at 88% 32%,rgba(var(--ambient),0.10),transparent 70%);transition:background 1.2s ease}
+.poster-card{transition:transform .45s var(--ease-spring),box-shadow .45s var(--ease-spring),border-color .3s ease}
+@media(hover:hover){.poster-card:hover{transform:translateY(-10px) scale(1.09);z-index:30;box-shadow:0 34px 70px -18px rgba(0,0,0,.97),0 0 46px -10px rgba(var(--ambient),.45)}}
+.card-overview{opacity:0;transform:translateY(6px);transition:all .35s ease .08s}
+.poster-card:hover .card-overview{opacity:1;transform:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-old(root){animation-name:vtOut}::view-transition-new(root){animation-name:vtIn}
+@keyframes vtOut{to{opacity:0;transform:scale(.992)}}
+@keyframes vtIn{from{opacity:0;transform:translateY(14px) scale(1.004)}}
 .hero-video-wrapper { position: absolute; inset: -3px; overflow: hidden; pointer-events: none; direction: ltr; background: var(--bg-void); }
 .hero-video-wrapper iframe {
   position: absolute; top: 50%; left: 50%;
@@ -1215,7 +1225,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== MAIN ===================== -->
-<main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
+<div id="ambientGlow" aria-hidden="true"></div>
+  <main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
 
   <!-- ========== HOME VIEW ========== -->
   <section id="homeView" class="view-section">
@@ -3242,6 +3253,7 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
         </div>
         <div>
           <p class="text-xs font-extrabold text-ivory leading-snug line-clamp-2">${titleEsc}</p>
+          ${item.overview ? `<p class="card-overview text-[10px] leading-relaxed text-ivory/70 line-clamp-3 mt-1">${esc(item.overview)}</p>` : ''}
           <p class="text-[10px] font-semibold text-gold mt-1">${rt ? `★ ${rt}` : ''}${yr ? ` · ${yr}` : ''}</p>
         </div>
       </div>
@@ -3546,6 +3558,29 @@ async function loadHeroLogo(s, type, token) {
   } catch (e) { /* keep text title */ }
 }
 
+function updateAmbientGlow(backdropPath) {
+  if (!backdropPath) return;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 24; c.height = 14;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 14);
+      const d = x.getImageData(0, 0, 24, 14).data;
+      let r = 0, g = 0, b = 0, n = 0, best = null, bestScore = -1;
+      for (let i = 0; i < d.length; i += 4) {
+        const R = d[i], G = d[i+1], B = d[i+2];
+        const mx = Math.max(R,G,B), mn = Math.min(R,G,B);
+        const score = (mx - mn) * (mx / 255);
+        if (score > bestScore && mx > 60) { bestScore = score; best = [R,G,B]; }
+        r += R; g += G; b += B; n++;
+      }
+      const col = best || [r/n, g/n, b/n];
+      document.documentElement.style.setProperty('--ambient', col.map(v => Math.round(v)).join(','));
+    } catch {}
+  };
+  img.src = 'https://image.tmdb.org/t/p/w92' + backdropPath;
+}
 async function setHero(idx) {
   const s = state.heroSlides[idx];
   if (!s) return;
@@ -3562,6 +3597,7 @@ async function setHero(idx) {
   bd.style.opacity = 0; bd.classList.remove('is-loaded');
   bd.src = IMG_BACKDROP + s.backdrop_path;
   bd.onload = () => { bd.style.opacity = 1; bd.classList.add('is-loaded'); };
+  updateAmbientGlow(s.backdrop_path);
 
   const heroTitleEl = document.getElementById('heroTitle');
   const heroLogoEl = document.getElementById('heroLogo');
@@ -5419,6 +5455,13 @@ async function toggleLanguage() {
 
 /* ===================== VIEWS / UTILS ===================== */
 function switchView(name) {
+  if (document.startViewTransition && state.currentView && state.currentView !== name) {
+    document.startViewTransition(() => switchViewNow(name));
+    return;
+  }
+  switchViewNow(name);
+}
+function switchViewNow(name) {
   if (name !== 'player') state.previousView = name;
   state.currentView = name;
   ['home', 'collection', 'player', 'profile', 'dmca'].forEach(v => document.getElementById(v + 'View').classList.toggle('hidden', v !== name));
