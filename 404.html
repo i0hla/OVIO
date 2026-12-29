@@ -448,6 +448,11 @@ body.lights-off #playerFrameWrap {
 [data-fav],#detailFavBtn,#qlFavBtn{display:none!important}
 #hoverPopup{position:fixed;z-index:90;width:320px;max-width:92vw;border-radius:20px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px -18px rgba(0,0,0,.97);opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.4,1)}
 #hoverPopup.show{opacity:1;transform:none;pointer-events:auto}
+#searchOverlay{background:#050507;backdrop-filter:none}
+#searchOverlay .search-page{height:100dvh;display:flex;flex-direction:column}
+#searchOverlay .search-bar{position:sticky;top:0;z-index:5;background:rgba(5,5,7,.92);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.09)}
+.search-chip{padding:7px 16px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:rgba(244,241,234,.75);border:1px solid rgba(255,255,255,.1);transition:all .2s;white-space:nowrap}
+.search-chip.on{background:var(--gold);color:#09070a;border-color:transparent}
 .hero-video-wrapper { position: absolute; inset: -3px; overflow: hidden; pointer-events: none; direction: ltr; background: var(--bg-void); }
 .hero-video-wrapper iframe {
   position: absolute; top: 50%; left: 50%;
@@ -1016,19 +1021,22 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== SPOTLIGHT SEARCH OVERLAY ===================== -->
-<div id="searchOverlay" class="modal-backdrop" onclick="if(event.target===this) closeSearchOverlay()" aria-modal="true" role="dialog">
-  <div class="max-w-3xl mx-auto px-4 pt-20 sm:pt-28">
-    <div class="modal-panel rounded-[28px] bg-[#060608]/98 border border-white/15 shadow-[0_32px_90px_-10px_rgba(0,0,0,0.96)] overflow-hidden">
-      <div class="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-white/10">
+<div id="searchOverlay" class="modal-backdrop" aria-modal="true" role="dialog">
+  <div class="search-page max-w-6xl mx-auto w-full">
+    <div class="search-bar px-4 sm:px-6 pt-5 pb-3">
+      <div class="flex items-center gap-3 rounded-full bg-white/[0.06] border border-white/12 px-5 py-1">
         <i data-lucide="search" class="w-5 h-5 text-gold shrink-0"></i>
         <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
           placeholder="Search movies & TV..." data-i18n-placeholder="search_placeholder"
           class="flex-1 bg-transparent text-base sm:text-lg text-ivory placeholder-ivory/40 focus:outline-none" />
-        <button onclick="closeSearchOverlay()" class="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-ivory/80 transition-colors" aria-label="Close">
+        <button onclick="closeSearchOverlay()" class="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-ivory/80 transition-colors shrink-0" aria-label="Close">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="spotlightResults" class="p-4 sm:p-5 max-h-[60vh] overflow-y-auto no-scrollbar">
+      <div id="searchFilters" class="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1"></div>
+    </div>
+    <div class="flex-1 overflow-y-auto no-scrollbar">
+      <div id="spotlightResults" class="p-4 sm:p-6 pb-28">
         <p class="text-xs text-ivory/45 text-center py-8" data-i18n="spotlight_hint">Start typing to discover movies & TV series instantly, or press Enter for full results.</p>
       </div>
     </div>
@@ -3074,8 +3082,30 @@ const searchOverlayEl = document.getElementById('searchOverlay');
 const searchInputEl = document.getElementById('searchInput');
 const spotlightResultsEl = document.getElementById('spotlightResults');
 
+let searchFilter = 'all', searchSort = 'pop', searchItems = [];
+function renderSearchFilters() {
+  const el = document.getElementById('searchFilters');
+  if (!el) return;
+  const chips = [['all', isAr() ? 'الكل' : 'All'], ['movie', isAr() ? 'أفلام' : 'Movies'], ['tv', isAr() ? 'مسلسلات' : 'TV Shows']];
+  const sorts = [['pop', isAr() ? 'الأكثر شعبية' : 'Most popular'], ['rate', isAr() ? 'الأعلى تقييمًا' : 'Top rated'], ['new', isAr() ? 'الأحدث' : 'Newest']];
+  el.innerHTML = chips.map(([k, l]) => `<button class="search-chip ${searchFilter === k ? 'on' : ''}" onclick="searchFilter='${k}';renderSearchFilters();renderSearchResults()">${l}</button>`).join('')
+    + '<span class="w-px bg-white/15 mx-1 shrink-0"></span>'
+    + sorts.map(([k, l]) => `<button class="search-chip ${searchSort === k ? 'on' : ''}" onclick="searchSort='${k}';renderSearchFilters();renderSearchResults()">${l}</button>`).join('');
+}
+function renderSearchResults() {
+  let items = searchItems.filter(it => searchFilter === 'all' || it.media_type === searchFilter);
+  if (searchSort === 'rate') items = [...items].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+  if (searchSort === 'new') items = [...items].sort((a, b) => String(b.release_date || b.first_air_date || '').localeCompare(String(a.release_date || a.first_air_date || '')));
+  if (!items.length) {
+    spotlightResultsEl.innerHTML = `<p class="text-sm text-ivory/60 text-center py-16">${esc(t('no_results'))}</p>`;
+    return;
+  }
+  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">${items.map(it => posterCard(it, it.media_type, 'w-full')).join('')}</div>`;
+  icons();
+}
 function openSearchOverlay() {
   searchOverlayEl.classList.add('open');
+  renderSearchFilters();
   setTimeout(() => searchInputEl.focus(), 60);
 }
 function closeSearchOverlay() { searchOverlayEl.classList.remove('open'); }
@@ -3088,11 +3118,14 @@ searchInputEl.addEventListener('input', e => {
     spotlightResultsEl.innerHTML = `<p class="text-xs text-ivory/45 text-center py-8">${esc(t('spotlight_hint'))}</p>`;
     return;
   }
-  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${Array.from({length:6}, () => `<div class="skeleton h-28 rounded-xl"></div>`).join('')}</div>`;
+  spotlightResultsEl.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">${Array.from({length:12}, () => `<div class="skeleton aspect-[2/3] rounded-2xl"></div>`).join('')}</div>`;
   searchTimer = setTimeout(async () => {
     try {
       const d = await tmdb('/search/multi', { query: q, include_adult: 'false' });
-      const items = (d.results || []).filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 6);
+      const items = (d.results || []).filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 36);
+      searchItems = items;
+      renderSearchResults();
+      if (true) return;
       if (!items.length) {
         spotlightResultsEl.innerHTML = `<p class="text-sm text-ivory/60 text-center py-10">${esc(t('no_results'))}</p>`;
         return;
