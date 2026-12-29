@@ -2320,11 +2320,11 @@ async function tmdb(path, params = {}) {
 
 /* ===================== NETWORKS & STUDIOS ===================== */
 const NETWORKS = {
-  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500', logo:'https://image.tmdb.org/t/p/w154/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
-  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400', logo:'https://image.tmdb.org/t/p/w154/aS2zvJWn9mwiCOeaaCkIh4wleZS.jpg',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
-  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]', logo:'https://image.tmdb.org/t/p/w154/peURlLlr8jggOwK53fJ5wdQl05y.jpg',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
-  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400', logo:'https://image.tmdb.org/t/p/w154/emthp39XA2YScoYL1p0sdbAH2WA.jpg',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
-  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400', logo:'https://image.tmdb.org/t/p/w154/7rwgEs15tFwyR9NPQ5vpzxTj19Q.jpg',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
+  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500', logo:'https://image.tmdb.org/t/p/w154/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg', wordmark:'https://cdn.worldvectorlogo.com/logos/netflix-3.svg',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
+  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400', logo:'https://image.tmdb.org/t/p/w154/aS2zvJWn9mwiCOeaaCkIh4wleZS.jpg', wordmark:'https://cdn.worldvectorlogo.com/logos/max-2.svg',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
+  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]', logo:'https://image.tmdb.org/t/p/w154/peURlLlr8jggOwK53fJ5wdQl05y.jpg', wordmark:'https://cdn.worldvectorlogo.com/logos/apple-tv.svg',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
+  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400', logo:'https://image.tmdb.org/t/p/w154/emthp39XA2YScoYL1p0sdbAH2WA.jpg', wordmark:'https://upload.wikimedia.org/wikipedia/commons/1/11/Amazon_Prime_Video_logo.svg',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
+  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400', logo:'https://image.tmdb.org/t/p/w154/7rwgEs15tFwyR9NPQ5vpzxTj19Q.jpg', wordmark:'https://cdn.worldvectorlogo.com/logos/disney-2.svg',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
 };
 
 function renderNavPills() {
@@ -3474,9 +3474,8 @@ async function loadHomeView() {
         ${Object.entries(NETWORKS).map(([k, n]) => `
           <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
             class="studio-tile bg-gradient-to-br ${n.grad} min-h-[112px] flex flex-col justify-between">
-            <img src="${n.logo}" alt="${esc(n.short)}" class="h-12 w-12 rounded-2xl object-cover shadow-lg" loading="lazy" />
+            <img src="${n.wordmark}" alt="${esc(n.short)}" class="h-10 sm:h-12 w-auto max-w-[170px] object-contain" loading="lazy" />
             <div>
-              <p class="text-base sm:text-lg font-black text-ivory tracking-tight">${esc(n.short)}</p>
               <p class="text-[10px] font-bold uppercase tracking-widest ${n.accent} mt-0.5">${esc(t('see_all'))} →</p>
             </div>
           </button>`).join('')}
@@ -3488,7 +3487,7 @@ async function loadHomeView() {
     { en:'Top Rated Movies', ar:'أفضل الأفلام تقييماً', items: topM, type:'movie', col:'top_rated_all', wide:false },
     { en:'Top Rated TV',     ar:'أفضل المسلسلات تقييماً', items: topTV, type:'tv', col:'top_rated_all', wide:true },
     ...Object.entries(NETWORKS).map(([k, n], idx) => ({
-      en: n.en, ar: n.ar, logo: n.logo, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
+      en: n.en, ar: n.ar, logo: n.wordmark, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
     }))
   ];
   extraRows.forEach(r => {
@@ -3497,7 +3496,7 @@ async function loadHomeView() {
     sections.push(`
       <div class="reveal">
         <div class="flex items-end justify-between mb-5">
-          ${r.logo ? `<img src="${r.logo}" alt="${esc(r.en)}" class="h-14 w-14 rounded-2xl object-cover shadow-lg" loading="lazy" />` : `<h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>`}
+          ${r.logo ? `<img src="${r.logo}" alt="${esc(r.en)}" class="h-12 sm:h-14 w-auto max-w-[220px] object-contain" loading="lazy" />` : `<h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>`}
           <button onclick="openCollection('${r.col}', '${esc(r.en)}', '${esc(r.ar)}')" class="text-xs font-bold text-gold hover:text-goldSoft transition-colors">${esc(t('see_all'))} →</button>
         </div>
         <div class="relative group/row">
