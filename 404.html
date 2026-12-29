@@ -5533,10 +5533,7 @@ function showToast(msg) {
 
 /* ===================== DRAG-TO-SCROLL (LEFT & RIGHT CLICK, NO CONTEXT MENU) ===================== */
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('wheel', e => {
-  if (!e.target.closest('.drag-scroll')) return;
-  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); window.scrollBy(0, e.deltaY); }
-}, { passive: false });
+
 let drag = null;
 document.addEventListener('mousedown', e => {
   if (e.button !== 0 && e.button !== 2) return;
