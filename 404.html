@@ -446,7 +446,7 @@ body.lights-off #playerFrameWrap {
 .hero-edge-mask{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(90deg,var(--bg-void) 0,transparent 34px,transparent calc(100% - 34px),var(--bg-void) 100%)}
 #heroBackdrop.is-loaded{transform:scale(1.08)!important}
 :root{--ambient:212,205,194}
-#ambientGlow{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 50% -8%,rgba(var(--ambient),0.20),transparent 65%),radial-gradient(700px 500px at 88% 32%,rgba(var(--ambient),0.10),transparent 70%);transition:background 1.2s ease}
+#ambientGlow{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:screen;background:radial-gradient(1000px 600px at 50% -6%,rgba(var(--ambient),0.42),transparent 68%),radial-gradient(760px 560px at 90% 36%,rgba(var(--ambient),0.24),transparent 72%),radial-gradient(640px 520px at 6% 78%,rgba(var(--ambient),0.16),transparent 72%);transition:background 1.2s ease}
 .poster-card{transition:transform .45s var(--ease-spring),box-shadow .45s var(--ease-spring),border-color .3s ease}
 @media(hover:hover){.poster-card:hover{transform:translateY(-10px) scale(1.09);z-index:30;box-shadow:0 34px 70px -18px rgba(0,0,0,.97),0 0 46px -10px rgba(var(--ambient),.45)}}
 .card-overview{opacity:0;transform:translateY(6px);transition:all .35s ease .08s}
@@ -455,6 +455,8 @@ body.lights-off #playerFrameWrap {
 ::view-transition-old(root){animation-name:vtOut}::view-transition-new(root){animation-name:vtIn}
 @keyframes vtOut{to{opacity:0;transform:scale(.992)}}
 @keyframes vtIn{from{opacity:0;transform:translateY(14px) scale(1.004)}}
+#hoverPopup{position:fixed;z-index:90;width:340px;max-width:92vw;border-radius:20px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px -18px rgba(0,0,0,.97),0 0 44px -12px rgba(var(--ambient),.5);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:opacity .28s ease,transform .38s cubic-bezier(.34,1.4,.4,1)}
+#hoverPopup.show{opacity:1;transform:none;pointer-events:auto}
 .hero-video-wrapper { position: absolute; inset: -3px; overflow: hidden; pointer-events: none; direction: ltr; background: var(--bg-void); }
 .hero-video-wrapper iframe {
   position: absolute; top: 50%; left: 50%;
@@ -1225,7 +1227,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== MAIN ===================== -->
-<div id="ambientGlow" aria-hidden="true"></div>
+<div id="ambientGlow" aria-hidden="true"></div><div id="hoverPopup" aria-hidden="true"></div>
   <main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
 
   <!-- ========== HOME VIEW ========== -->
@@ -3234,6 +3236,9 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
   const size = grid ? 'w-full' : 'shrink-0 w-36 sm:w-44 md:w-48';
   return `
     <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${titleEsc}"
+      data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${titleEsc}"
+      data-hover-backdrop="${esc(backdrop)}" data-hover-poster="${esc(poster)}"
+      data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
       class="poster-card ${size} aspect-[2/3]">
       <img src="${src}" alt="${titleEsc}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
            onerror="this.onerror=null;this.src='${NO_POSTER}'" />
@@ -3253,7 +3258,7 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
         </div>
         <div>
           <p class="text-xs font-extrabold text-ivory leading-snug line-clamp-2">${titleEsc}</p>
-          ${item.overview ? `<p class="card-overview text-[10px] leading-relaxed text-ivory/70 line-clamp-3 mt-1">${esc(item.overview)}</p>` : ''}
+
           <p class="text-[10px] font-semibold text-gold mt-1">${rt ? `★ ${rt}` : ''}${yr ? ` · ${yr}` : ''}</p>
         </div>
       </div>
@@ -3581,6 +3586,60 @@ function updateAmbientGlow(backdropPath) {
   };
   img.src = 'https://image.tmdb.org/t/p/w92' + backdropPath;
 }
+/* Hover popup */
+let hoverTimer = null, hoverCard = null;
+function hideHoverPopup() {
+  const pop = document.getElementById('hoverPopup');
+  if (pop) pop.classList.remove('show');
+  hoverCard = null;
+}
+function showHoverPopup(card) {
+  const pop = document.getElementById('hoverPopup');
+  if (!pop || window.innerWidth < 768) return;
+  const d = card.dataset;
+  const id = +d.hoverId, type = d.hoverType;
+  const saved = isInWatchlist(type, id);
+  const banner = d.hoverBackdrop ? IMG_THUMB + d.hoverBackdrop : (d.hoverPoster ? IMG_POSTER + d.hoverPoster : NO_POSTER);
+  pop.innerHTML = `
+    <div class="relative aspect-[16/9] cursor-pointer" onclick="hideHoverPopup();openPlayer(${id},'${type}',1,1)">
+      <img src="${banner}" class="w-full h-full object-cover block" alt="" />
+      <div class="absolute inset-0" style="background:linear-gradient(0deg,#0a0a0f 2%,transparent 55%)"></div>
+      <span class="absolute inset-0 flex items-center justify-center"><span class="w-12 h-12 rounded-full bg-white/92 text-black flex items-center justify-center shadow-2xl"><svg viewBox="0 0 24 24" class="w-5 h-5 ms-0.5" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></span>
+    </div>
+    <div class="p-4 pt-1">
+      <p class="text-sm font-extrabold text-ivory leading-snug">${d.hoverTitle}</p>
+      <p class="text-[11px] font-bold text-gold mt-1">${d.hoverRating ? '★ ' + d.hoverRating : ''}${d.hoverYear ? ' · ' + d.hoverYear : ''} · ${type === 'tv' ? t('tv_badge') : t('movie_badge')}</p>
+      ${d.hoverOverview ? `<p class="text-xs leading-relaxed text-ivory/70 line-clamp-3 mt-2">${d.hoverOverview}</p>` : ''}
+      <div class="flex gap-2 mt-3">
+        <button onclick="hideHoverPopup();openPlayer(${id},'${type}',1,1)" class="flex-1 py-2 rounded-full text-xs font-extrabold bg-gold text-[#09070a] hover:brightness-110 transition">${isAr() ? '▶ تشغيل' : '▶ Play'}</button>
+        <button onclick="toggleWatchlistById(event,${id},'${type}','${d.hoverTitle.replace(/'/g, "\\'")}','${d.hoverPoster}','${d.hoverBackdrop}',${Number(d.hoverRating)||0},'${d.hoverYear}');setTimeout(()=>{if(hoverCard)showHoverPopup(hoverCard)},60)" class="flex-1 py-2 rounded-full text-xs font-bold ${saved ? 'bg-white text-black' : 'bg-white/[0.08] text-ivory border border-white/15 hover:bg-white/[0.16]'} transition">${saved ? (isAr() ? '✓ في قائمتي' : '✓ In my list') : (isAr() ? '+ مشاهدة لاحقًا' : '+ Watch later')}</button>
+      </div>
+    </div>`;
+  const r = card.getBoundingClientRect();
+  pop.classList.add('show');
+  const pw = 340, ph = pop.offsetHeight || 380;
+  let left = r.left + r.width / 2 - pw / 2;
+  left = Math.max(10, Math.min(left, window.innerWidth - pw - 10));
+  let top = r.top - 30;
+  if (top + ph > window.innerHeight - 10) top = Math.max(10, window.innerHeight - ph - 10);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+document.addEventListener('mouseover', e => {
+  const card = e.target.closest('[data-hover-id]');
+  const pop = document.getElementById('hoverPopup');
+  if (card) {
+    if (hoverCard === card) return;
+    hoverCard = card;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => { if (hoverCard === card) showHoverPopup(card); }, 380);
+  } else if (!e.target.closest('#hoverPopup')) {
+    clearTimeout(hoverTimer);
+    if (pop && pop.classList.contains('show')) hideHoverPopup();
+    hoverCard = null;
+  }
+});
+document.addEventListener('scroll', () => hideHoverPopup(), true);
 async function setHero(idx) {
   const s = state.heroSlides[idx];
   if (!s) return;
