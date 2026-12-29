@@ -1229,7 +1229,7 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== MAIN ===================== -->
-<div id="ambientGlow" aria-hidden="true"></div><div id="hoverPopup" aria-hidden="true"></div>
+<div id="hoverPopup" aria-hidden="true"></div>
   <main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
 
   <!-- ========== HOME VIEW ========== -->
@@ -3658,7 +3658,7 @@ async function setHero(idx) {
   bd.style.opacity = 0; bd.classList.remove('is-loaded');
   bd.src = IMG_BACKDROP + s.backdrop_path;
   bd.onload = () => { bd.style.opacity = 1; bd.classList.add('is-loaded'); };
-  updateAmbientGlow(s.backdrop_path);
+
 
   const heroTitleEl = document.getElementById('heroTitle');
   const heroLogoEl = document.getElementById('heroLogo');
