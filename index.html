@@ -3488,7 +3488,7 @@ async function loadHomeView() {
     { en:'Top Rated Movies', ar:'أفضل الأفلام تقييماً', items: topM, type:'movie', col:'top_rated_all', wide:false },
     { en:'Top Rated TV',     ar:'أفضل المسلسلات تقييماً', items: topTV, type:'tv', col:'top_rated_all', wide:true },
     ...Object.entries(NETWORKS).map(([k, n], idx) => ({
-      en: n.en, ar: n.ar, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
+      en: n.en, ar: n.ar, logo: n.logo, items: netRes[idx] || [], type: 'tv', col: k, wide: idx % 2 === 1
     }))
   ];
   extraRows.forEach(r => {
@@ -3497,7 +3497,7 @@ async function loadHomeView() {
     sections.push(`
       <div class="reveal">
         <div class="flex items-end justify-between mb-5">
-          <h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>
+          ${r.logo ? `<img src="${r.logo}" alt="${esc(r.en)}" class="h-14 w-14 rounded-2xl object-cover shadow-lg" loading="lazy" />` : `<h2 class="font-display text-3xl sm:text-4xl text-ivory">${esc(isAr() ? r.ar : r.en)}</h2>`}
           <button onclick="openCollection('${r.col}', '${esc(r.en)}', '${esc(r.ar)}')" class="text-xs font-bold text-gold hover:text-goldSoft transition-colors">${esc(t('see_all'))} →</button>
         </div>
         <div class="relative group/row">
