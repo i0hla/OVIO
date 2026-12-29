@@ -445,6 +445,9 @@ body.lights-off #playerFrameWrap {
 }
 .hero-edge-mask{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(90deg,var(--bg-void) 0,transparent 34px,transparent calc(100% - 34px),var(--bg-void) 100%)}
 #heroBackdrop.is-loaded{transform:scale(1.08)!important}
+[data-fav],#detailFavBtn,#qlFavBtn{display:none!important}
+#hoverPopup{position:fixed;z-index:90;width:320px;max-width:92vw;border-radius:20px;overflow:hidden;background:#0a0a0f;border:1px solid rgba(255,255,255,.14);box-shadow:0 36px 90px -18px rgba(0,0,0,.97);opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.4,1)}
+#hoverPopup.show{opacity:1;transform:none;pointer-events:auto}
 .hero-video-wrapper { position: absolute; inset: -3px; overflow: hidden; pointer-events: none; direction: ltr; background: var(--bg-void); }
 .hero-video-wrapper iframe {
   position: absolute; top: 50%; left: 50%;
@@ -1060,8 +1063,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
         <span id="qlRuntime" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/[0.06] text-ivory/80"></span>
       </div>
       <h2 id="qlTitle" class="font-display text-4xl sm:text-5xl text-ivory leading-[1.02]"></h2>
-      <div id="qlGenres" class="flex flex-wrap gap-2"></div>
-      <p id="qlOverview" class="text-sm text-ivory/80 leading-relaxed"></p>
+      <div id="qlGenres" class="flex flex-wrap gap-2"></div><div id="qlFacts" class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ivory/60"></div>
+      <p id="qlOverview" class="text-sm text-ivory/80 leading-relaxed"></p><div><p class="text-xs font-extrabold text-ivory/50 mb-2" id="qlCastLabel"></p><div id="qlCast" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div></div>
       <div class="pt-2 flex flex-wrap items-center gap-3">
         <button id="qlWatchBtn" class="cta-ivory px-7 py-3.5 rounded-2xl font-extrabold text-sm inline-flex items-center gap-2">
           <i data-lucide="play" class="w-4 h-4 fill-current"></i><span data-i18n="watch_now">Watch Now</span>
@@ -1215,7 +1218,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
 </div>
 
 <!-- ===================== MAIN ===================== -->
-<main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
+<div id="hoverPopup" aria-hidden="true"></div>
+  <main id="appMain" class="min-h-screen rail-offset pb-28 lg:pb-16">
 
   <!-- ========== HOME VIEW ========== -->
   <section id="homeView" class="view-section">
@@ -1809,8 +1813,8 @@ input[type="color"].cinevex-color::-webkit-color-swatch { border:none; border-ra
     <!-- Saved Titles Preview -->
     <div class="mt-12">
       <div class="flex items-end justify-between mb-5">
-        <h2 id="profileFavHeading" class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="prof_favorites">Favorite Movies</h2>
-        <button id="profileFavSeeAll" onclick="openFavoritesView()" class="text-xs font-bold text-gold hover:text-goldSoft" data-i18n="see_all">Explore All →</button>
+        <h2 id="profileFavHeading" class="font-display text-3xl sm:text-4xl text-ivory" data-i18n="my_list">My List</h2>
+        <button id="profileFavSeeAll" onclick="openWatchlistView()" class="text-xs font-bold text-gold hover:text-goldSoft" data-i18n="see_all">Explore All →</button>
       </div>
       <div id="profileWatchlistRow" class="row-track flex items-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar drag-scroll"></div>
     </div>
@@ -2594,7 +2598,7 @@ function renderProfileView(fillInputs = false) {
   } else if (!isOwn && !d.showFavorites) {
     wlRow.innerHTML = `<p class="text-xs text-ivory/45 py-6">${esc(t('prof_fav_hidden'))}</p>`;
   } else {
-    const list = d.favorites.slice(0, 24);
+    const list = (isOwn ? Object.values(state.watchlist || {}) : []).slice(0, 24);
       wlRow.innerHTML = list.length
       ? list.map(i => posterCard(i, i.media_type)).join('')
       : `<p class="text-xs text-ivory/45 py-6">${esc(isOwn ? t('favorites_empty') : t('prof_fav_empty'))}</p>`;
@@ -2989,9 +2993,24 @@ async function openQuickLook(id, type = 'movie') {
 
   try {
     const [data, vids] = await Promise.all([
-      tmdb(`/${type}/${id}`),
+      tmdb(`/${type}/${id}`, { append_to_response: 'credits' }),
       tmdb(`/${type}/${id}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
     ]);
+    const cast = ((data.credits && data.credits.cast) || []).slice(0, 10);
+    document.getElementById('qlCastLabel').textContent = cast.length ? (isAr() ? 'الممثلون' : 'Cast') : '';
+    document.getElementById('qlCast').innerHTML = cast.map(c => `
+      <div class="shrink-0 w-16 text-center">
+        <img src="${c.profile_path ? IMG_PROFILE + c.profile_path : NO_CAST}" alt="${esc(c.name)}" loading="lazy" class="w-16 h-16 rounded-2xl object-cover border border-white/10" />
+        <p class="text-[10px] font-bold text-ivory/85 mt-1.5 leading-tight line-clamp-2">${esc(c.name)}</p>
+        <p class="text-[9px] text-ivory/45 leading-tight line-clamp-1">${esc(c.character || '')}</p>
+      </div>`).join('');
+    const facts = [];
+    if (data.vote_count) facts.push((isAr() ? 'الأصوات: ' : 'Votes: ') + Number(data.vote_count).toLocaleString());
+    if (data.popularity) facts.push((isAr() ? 'الشعبية: ' : 'Popularity: ') + Math.round(data.popularity));
+    if (type === 'tv' && data.number_of_seasons) facts.push((isAr() ? 'المواسم: ' : 'Seasons: ') + data.number_of_seasons + ' · ' + (isAr() ? 'الحلقات: ' : 'Episodes: ') + (data.number_of_episodes || ''));
+    if (data.original_language) facts.push((isAr() ? 'اللغة: ' : 'Language: ') + data.original_language.toUpperCase());
+    if (data.status) facts.push((isAr() ? 'الحالة: ' : 'Status: ') + data.status);
+    document.getElementById('qlFacts').innerHTML = facts.map(f => `<span>${esc(f)}</span>`).join('');
     const item = { ...data, media_type: type };
     state.ql.item = item;
     document.getElementById('qlBackdrop').src = data.backdrop_path ? IMG_BACKDROP + data.backdrop_path : (data.poster_path ? IMG_POSTER + data.poster_path : NO_POSTER);
@@ -3018,7 +3037,10 @@ async function openQuickLook(id, type = 'movie') {
       state.ql.trailerKey = tr.key;
       toggleBtn.classList.remove('hidden');
       toggleBtn.classList.add('inline-flex');
-      document.getElementById('qlTrailerToggleText').textContent = t('watch_trailer');
+      document.getElementById('qlTrailerToggleText').textContent = t('hide_trailer');
+      state.ql.showingTrailer = true;
+      frame.src = `https://www.youtube-nocookie.com/embed/${tr.key}?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1`;
+      frame.classList.remove('hidden');
     }
     icons();
   } catch (err) {
@@ -3222,7 +3244,10 @@ function posterCard(item, fallbackType = 'movie', grid = false) {
   const saved = isInWatchlist(type, item.id);
   const size = grid ? 'w-full' : 'shrink-0 w-36 sm:w-44 md:w-48';
   return `
-    <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${titleEsc}"
+    <div onclick="openQuickLook(${item.id}, '${type}')" title="${titleEsc}"
+      data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${titleEsc}"
+      data-hover-backdrop="${esc(backdrop)}" data-hover-poster="${esc(poster)}"
+      data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
       class="poster-card ${size} aspect-[2/3]">
       <img src="${src}" alt="${titleEsc}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
            onerror="this.onerror=null;this.src='${NO_POSTER}'" />
@@ -3255,7 +3280,10 @@ function wideCard(item, fallbackType = 'tv') {
   const yr = (item.release_date || item.first_air_date || '').slice(0, 4);
   const rt = item.vote_average ? item.vote_average.toFixed(1) : '';
   return `
-    <div onclick="openPlayer(${item.id}, '${type}', 1, 1)" title="${title}"
+    <div onclick="openQuickLook(${item.id}, '${type}')" title="${title}"
+      data-hover-id="${item.id}" data-hover-type="${type}" data-hover-title="${title}"
+      data-hover-backdrop="${esc(item.backdrop_path || '')}" data-hover-poster="${esc(item.poster_path || '')}"
+      data-hover-overview="${esc(item.overview || '')}" data-hover-rating="${rt}" data-hover-year="${yr}"
       class="wide-card shrink-0 w-72 sm:w-80 lg:w-[348px] aspect-[16/9]">
       <img src="${src}" alt="${title}" loading="lazy" draggable="false" class="w-full h-full object-cover block"
            onerror="this.onerror=null;this.src='${NO_POSTER}'" />
@@ -3546,6 +3574,59 @@ async function loadHeroLogo(s, type, token) {
   } catch (e) { /* keep text title */ }
 }
 
+let hoverTimer = null, hoverCard = null, mouseX = 0, mouseY = 0;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; }, { passive: true });
+function hideHoverPopup() {
+  const pop = document.getElementById('hoverPopup');
+  if (pop) pop.classList.remove('show');
+  hoverCard = null;
+}
+function showHoverPopup(card) {
+  const pop = document.getElementById('hoverPopup');
+  if (!pop || window.innerWidth < 768) return;
+  const d = card.dataset;
+  const id = +d.hoverId, type = d.hoverType;
+  const saved = isInWatchlist(type, id);
+  const banner = d.hoverBackdrop ? IMG_THUMB + d.hoverBackdrop : (d.hoverPoster ? IMG_POSTER + d.hoverPoster : NO_POSTER);
+  pop.innerHTML = `
+    <div class="relative aspect-[16/9] cursor-pointer" onclick="hideHoverPopup();openQuickLook(${id},'${type}')">
+      <img src="${banner}" class="w-full h-full object-cover block" alt="" />
+      <div class="absolute inset-0" style="background:linear-gradient(0deg,#0a0a0f 2%,transparent 55%)"></div>
+    </div>
+    <div class="p-4 pt-1">
+      <p class="text-sm font-extrabold text-ivory leading-snug">${d.hoverTitle}</p>
+      <p class="text-[11px] font-bold text-gold mt-1">${d.hoverRating ? '★ ' + d.hoverRating : ''}${d.hoverYear ? ' · ' + d.hoverYear : ''} · ${type === 'tv' ? t('tv_badge') : t('movie_badge')}</p>
+      ${d.hoverOverview ? `<p class="text-xs leading-relaxed text-ivory/70 line-clamp-3 mt-2">${d.hoverOverview}</p>` : ''}
+      <div class="flex gap-2 mt-3">
+        <button onclick="hideHoverPopup();openPlayer(${id},'${type}',1,1)" class="flex-1 py-2 rounded-full text-xs font-extrabold bg-gold text-[#09070a] hover:brightness-110 transition">${isAr() ? '▶ تشغيل' : '▶ Play'}</button>
+        <button onclick="toggleWatchlistById(event,${id},'${type}','${d.hoverTitle.replace(/'/g, "\\'")}','${d.hoverPoster}','${d.hoverBackdrop}',${Number(d.hoverRating)||0},'${d.hoverYear}');setTimeout(()=>{if(hoverCard)showHoverPopup(hoverCard)},60)" class="flex-1 py-2 rounded-full text-xs font-bold ${saved ? 'bg-white text-black' : 'bg-white/[0.08] text-ivory border border-white/15 hover:bg-white/[0.16]'} transition">${saved ? (isAr() ? '✓ في قائمتي' : '✓ In my list') : (isAr() ? '+ مشاهدة لاحقًا' : '+ Watch later')}</button>
+      </div>
+    </div>`;
+  pop.classList.add('show');
+  const pw = 320, ph = pop.offsetHeight || 360, gap = 18;
+  let left = mouseX + gap;
+  if (left + pw > window.innerWidth - 10) left = mouseX - pw - gap;
+  left = Math.max(10, left);
+  let top = mouseY - ph / 2;
+  top = Math.max(10, Math.min(top, window.innerHeight - ph - 10));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+document.addEventListener('mouseover', e => {
+  const card = e.target.closest('[data-hover-id]');
+  const pop = document.getElementById('hoverPopup');
+  if (card) {
+    if (hoverCard === card) return;
+    hoverCard = card;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => { if (hoverCard === card) showHoverPopup(card); }, 420);
+  } else if (!e.target.closest('#hoverPopup')) {
+    clearTimeout(hoverTimer);
+    if (pop && pop.classList.contains('show')) hideHoverPopup();
+    hoverCard = null;
+  }
+});
+document.addEventListener('scroll', () => hideHoverPopup(), true);
 async function setHero(idx) {
   const s = state.heroSlides[idx];
   if (!s) return;
@@ -6156,5 +6237,5 @@ onAuthStateChanged(auth, user => {
   }
 });
 </script>
-<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "dedede99cded4cdf940e67aac32b9887"}'></script><!-- Cloudflare Pages Analytics --></body>
+</body>
 </html>
