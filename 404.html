@@ -2320,11 +2320,11 @@ async function tmdb(path, params = {}) {
 
 /* ===================== NETWORKS & STUDIOS ===================== */
 const NETWORKS = {
-  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
-  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
-  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
-  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
-  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
+  netflix: { en:'Netflix Originals', ar:'نتفليكس',       short:'Netflix',  tv:213,  provider:8,    dot:'bg-rose-500', logo:'https://image.tmdb.org/t/p/w154/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg',    grad:'from-[#14070b] via-[#090607] to-[#040406]', accent:'text-rose-400/90' },
+  hbo:     { en:'HBO & Max',         ar:'إتش بي أو',     short:'HBO Max',  tv:49,   provider:1899, dot:'bg-purple-400', logo:'https://image.tmdb.org/t/p/w154/aS2zvJWn9mwiCOeaaCkIh4wleZS.jpg',  grad:'from-[#100917] via-[#07060a] to-[#040406]', accent:'text-purple-300/90' },
+  apple:   { en:'Apple TV+',         ar:'آبل تي في بلس', short:'Apple TV+',tv:2552, provider:350,  dot:'bg-[#d4cdc2]', logo:'https://image.tmdb.org/t/p/w154/peURlLlr8jggOwK53fJ5wdQl05y.jpg',   grad:'from-[#120f0a] via-[#080706] to-[#040406]', accent:'text-[#d4cdc2]/85' },
+  prime:   { en:'Prime Video',       ar:'برايم فيديو',   short:'Prime',    tv:1024, provider:9,    dot:'bg-sky-400', logo:'https://image.tmdb.org/t/p/w154/emthp39XA2YScoYL1p0sdbAH2WA.jpg',     grad:'from-[#070f16] via-[#05080b] to-[#040406]', accent:'text-sky-300/90' },
+  disney:  { en:'Disney+',           ar:'ديزني بلس',     short:'Disney+',  tv:2739, provider:337,  dot:'bg-cyan-400', logo:'https://image.tmdb.org/t/p/w154/7rwgEs15tFwyR9NPQ5vpzxTj19Q.jpg',    grad:'from-[#061013] via-[#04080a] to-[#040406]', accent:'text-cyan-300/90' }
 };
 
 function renderNavPills() {
@@ -2333,16 +2333,14 @@ function renderNavPills() {
   const entries = Object.entries(NETWORKS);
   rail.innerHTML = entries.map(([k, n]) => `
     <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')" data-nav="${k}" class="rail-btn">
-      <span class="w-2.5 h-2.5 rounded-full ${n.dot} shrink-0"></span>
+      <img src="${n.logo}" alt="${esc(n.short)}" class="w-7 h-7 rounded-lg object-cover shrink-0" loading="lazy" />
       <span class="rail-label text-xs font-bold">${esc(n.short)}</span>
     </button>`).join('');
   if (mobileGrid) {
     mobileGrid.innerHTML = entries.map(([k, n]) => `
       <button onclick="closeStudioSheet();openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
         class="studio-tile bg-gradient-to-br ${n.grad} !p-4">
-        <span class="inline-flex items-center gap-2 text-sm font-extrabold text-ivory">
-          <span class="w-2 h-2 rounded-full ${n.dot}"></span>${esc(isAr() ? n.ar : n.short)}
-        </span>
+        <img src="${n.logo}" alt="${esc(n.short)}" class="h-10 w-10 rounded-xl object-cover" loading="lazy" />
       </button>`).join('');
   }
   icons();
@@ -3476,9 +3474,9 @@ async function loadHomeView() {
         ${Object.entries(NETWORKS).map(([k, n]) => `
           <button onclick="openCollection('${k}', '${esc(n.en)}', '${esc(n.ar)}')"
             class="studio-tile bg-gradient-to-br ${n.grad} min-h-[112px] flex flex-col justify-between">
-            <span class="w-2.5 h-2.5 rounded-full ${n.dot}"></span>
+            <img src="${n.logo}" alt="${esc(n.short)}" class="h-12 w-12 rounded-2xl object-cover shadow-lg" loading="lazy" />
             <div>
-              <p class="text-base sm:text-lg font-black text-ivory tracking-tight">${esc(isAr() ? n.ar : n.short)}</p>
+              <p class="text-base sm:text-lg font-black text-ivory tracking-tight">${esc(n.short)}</p>
               <p class="text-[10px] font-bold uppercase tracking-widest ${n.accent} mt-0.5">${esc(t('see_all'))} →</p>
             </div>
           </button>`).join('')}
@@ -5535,6 +5533,10 @@ function showToast(msg) {
 
 /* ===================== DRAG-TO-SCROLL (LEFT & RIGHT CLICK, NO CONTEXT MENU) ===================== */
 document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  if (!e.target.closest('.drag-scroll')) return;
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); window.scrollBy(0, e.deltaY); }
+}, { passive: false });
 let drag = null;
 document.addEventListener('mousedown', e => {
   if (e.button !== 0 && e.button !== 2) return;
